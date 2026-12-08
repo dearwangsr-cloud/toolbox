@@ -1384,8 +1384,12 @@ function shareAcc(id){
   if(!acc) return;
   const s = calcAcc(acc);
   const days = calcDays(acc.startDate);
-  const hist = (acc.history || []).slice().sort((a,b) => a.date.localeCompare(b.date));
+  const allHist = (acc.history || []).slice().sort((a,b) => a.date.localeCompare(b.date));
+  const curRange = uiState.histRange[acc.id] || 'all';
+  const hist = filterHistoryByRange(allHist, curRange);
   const hasChart = hist.length >= 2;
+  const rangeOpt = RANGE_OPTIONS.find(o => o.key === curRange);
+  const rangeLabel = (curRange !== 'all' && rangeOpt) ? rangeOpt.label : '';
 
   let items = [], bars = [];
   if(acc.mode === 'detail'){
@@ -1411,6 +1415,7 @@ function shareAcc(id){
     donutItems: items,
     donutTotal: total,
     history: hasChart ? hist : [],
+    historyLabel: rangeLabel,
     bars: acc.mode === 'detail' ? bars : []
   });
   showModal(img);
@@ -1477,7 +1482,7 @@ function buildShareImage(d){
   y += mainCardH + gap;
 
   if(historyH){
-    drawShareHistory(ctx, pad, y, innerW, historyH, d.history);
+    drawShareHistory(ctx, pad, y, innerW, historyH, d.history, d.historyLabel || '');
     y += historyH + gap;
   }
 
@@ -1600,16 +1605,18 @@ function drawShareGoalRing(ctx, cx, cy, R, lw, current, target){
   ctx.textBaseline = 'top';
 }
 
-function drawShareHistory(ctx, x, y, w, h, history){
+function drawShareHistory(ctx, x, y, w, h, history, rangeLabel){
   ctx.fillStyle = '#fff';
   roundRect(ctx, x, y, w, h, 32);
   ctx.fill();
+
+  const titleText = rangeLabel ? ('数据走势 · ' + rangeLabel) : '数据走势';
 
   ctx.fillStyle = '#1a1f36';
   ctx.font = '600 38px ' + FONT;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('数据走势', x + 40, y + 32);
+  ctx.fillText(titleText, x + 40, y + 32);
 
   ctx.font = '26px ' + FONT;
   const legendItems = [
@@ -1618,7 +1625,7 @@ function drawShareHistory(ctx, x, y, w, h, history){
     { c: '#f7a942', t: '收益率' }
   ];
   ctx.font = '600 38px ' + FONT;
-  const titleW = ctx.measureText('数据走势').width;
+  const titleW = ctx.measureText(titleText).width;
   ctx.font = '26px ' + FONT;
   let lx = x + 40 + titleW + 150;
   legendItems.forEach(li => {
