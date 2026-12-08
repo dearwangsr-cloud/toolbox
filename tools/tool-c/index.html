@@ -94,6 +94,8 @@ textarea.inp{resize:vertical;line-height:1.55}
 .seg{display:flex;background:#f0f2f8;border-radius:12px;padding:3px;margin:8px 0 4px;gap:3px}
 .seg button{flex:1;border:none;background:transparent;color:#6b7391;font-size:13px;padding:8px 0;border-radius:10px;font-family:inherit;cursor:pointer;font-weight:500}
 .seg button.on{background:#fff;color:#4f7cff;font-weight:600;box-shadow:0 1px 4px rgba(26,31,54,.1)}
+.seg.range-seg{display:grid;grid-template-columns:repeat(4,1fr);background:#f0f2f8;border-radius:12px;padding:3px;margin:0 0 12px;gap:3px}
+.seg.range-seg button{min-width:0;font-size:12px;padding:7px 0;border-radius:9px;white-space:nowrap}
 .h-row{border:1px solid #eef1f7;border-radius:13px;padding:11px;margin-bottom:9px;background:#fbfcfe}
 .h-row .row{margin-bottom:9px}
 .h-row .row:last-child{margin-bottom:0}
@@ -150,6 +152,16 @@ const PALETTE = ['#4f7cff','#f0554f','#12b886','#f7a942','#9b5de5','#00b8d9','#f
 const UP = '#f0554f';
 const DOWN = '#12b886';
 const FONT = '-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';
+const RANGE_OPTIONS = [
+  { key: 'all', label: '全部',  days: 0 },
+  { key: '1m',  label: '近1月', days: 30 },
+  { key: '3m',  label: '近3月', days: 90 },
+  { key: '6m',  label: '近6月', days: 180 },
+  { key: '1y',  label: '近1年', days: 365 },
+  { key: '2y',  label: '近2年', days: 730 },
+  { key: '3y',  label: '近3年', days: 1095 },
+  { key: '5y',  label: '近5年', days: 1825 }
+];
 
 function uid(){ return Math.random().toString(36).slice(2,10); }
 function num(v){ const n = parseFloat(v); return isFinite(n) ? n : 0; }
@@ -215,6 +227,24 @@ function aggregateForShare(items, maxCount){
   const restSum = rest.reduce((s, i) => s + i.value, 0);
   top.push({ label: '其他（' + rest.length + ' 项）', value: restSum, color: '#c7cdd9' });
   return top;
+}
+function getRangeDays(key){
+  const o = RANGE_OPTIONS.find(x => x.key === key);
+  return o ? o.days : 0;
+}
+/* 按范围过滤历史：以最后一条记录日期为基准往前推，避免“今天没记录就全空” */
+function filterHistoryByRange(hist, rangeKey){
+  const list = Array.isArray(hist) ? hist : [];
+  const days = getRangeDays(rangeKey);
+  if(!days || list.length < 2) return list;
+  const sorted = list.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  const lastT = new Date((sorted[sorted.length - 1].date || '') + 'T00:00:00').getTime();
+  if(!isFinite(lastT)) return list;
+  const cutoff = lastT - days * 86400000;
+  return sorted.filter(h => {
+    const t = new Date((h.date || '') + 'T00:00:00').getTime();
+    return isFinite(t) && t >= cutoff;
+  });
 }
 
 /* ============ 状态 ============ */
@@ -283,7 +313,7 @@ function saveDebounced(){ clearTimeout(saveTimer); saveTimer = setTimeout(save, 
 let state = loadState();
 let view = { name: 'home' };
 /* UI 折叠状态（不持久化） */
-const uiState = { histOpen: {}, notesOpen: {} };
+const uiState = { histOpen: {}, notesOpen: {}, histRange: {} };
 
 /* ============ 计算 ============ */
 function calcAcc(acc){
@@ -434,6 +464,9 @@ function renderAccount(id){
   const isDetail = acc.mode === 'detail';
   const hist = (acc.history || []).slice().sort((a,b) => a.date.localeCompare(b.date));
   const hasChart = hist.length >= 2;
+  const curRange = uiState.histRange[acc.id] || 'all';
+  const rangeHist = filterHistoryByRange(hist, curRange);
+  const canDraw = rangeHist.length >= 2;
 
   const items = isDetail ? (acc.holdings || []).map(h => {
     const p = num(h.principal), a = num(h.assets);
@@ -475,14 +508,19 @@ function renderAccount(id){
     <button class="btn-record" data-act="record-today" data-id="${acc.id}">📌 记录今日数据（${todayStr().slice(5)}）</button>
 
     <div class="card">
-      <div class="card-title">数据走势<span class="sub">${hasChart ? (hist.length + ' 条记录') : '尚无数据'}</span></div>
+      <div class="card-title">数据走势<span class="sub">${hasChart ? (rangeHist.length + ' 条记录') : '尚无数据'}</span></div>
       ${hasChart
-        ? `<div class="chart-box"><canvas id="c-history"></canvas></div>
-           <div class="chart-legend">
-             <span><i style="background:#4f7cff"></i>本金</span>
-             <span><i style="background:#7b5cff"></i>资产</span>
-             <span><i style="background:#f7a942"></i>收益率</span>
-           </div>`
+        ? `<div class="seg range-seg">
+             ${RANGE_OPTIONS.map(o => `<button class="${curRange === o.key ? 'on' : ''}" data-act="set-hist-range" data-id="${acc.id}" data-range="${o.key}">${o.label}</button>`).join('')}
+           </div>
+           ${canDraw
+             ? `<div class="chart-box"><canvas id="c-history"></canvas></div>
+                <div class="chart-legend">
+                  <span><i style="background:#4f7cff"></i>本金</span>
+                  <span><i style="background:#7b5cff"></i>资产</span>
+                  <span><i style="background:#f7a942"></i>收益率</span>
+                </div>`
+             : `<div class="empty" style="padding:16px 0">该时间段内记录不足 2 条<br>试试选择更长的时间范围</div>`}`
         : `<div class="empty" style="padding:16px 0">至少需要 2 条历史记录才能绘制趋势图<br>点击上方按钮或去「编辑」中手动添加</div>`}
     </div>
 
@@ -1020,8 +1058,9 @@ function afterRender(){
     if(cvGoal) drawGoalRing(cvGoal, calcAcc(acc).assets, acc.targetAmount);
     const cvH = document.getElementById('c-history');
     if(cvH){
-      const hist = (acc.history || []).slice().sort((a,b) => a.date.localeCompare(b.date));
-      drawHistoryChart(cvH, hist);
+      const allHist = (acc.history || []).slice().sort((a,b) => a.date.localeCompare(b.date));
+      const curRange = uiState.histRange[acc.id] || 'all';
+      drawHistoryChart(cvH, filterHistoryByRange(allHist, curRange));
     }
     if(acc.mode === 'detail'){
       const items = (acc.holdings || []).map(h => {
@@ -1061,6 +1100,16 @@ document.addEventListener('click', e => {
   else if(act === 'close-modal'){ document.getElementById('modal').classList.remove('show'); }
   else if(act === 'share-all'){ shareAll(); }
   else if(act === 'share-acc'){ shareAcc(id); }
+  else if(act === 'set-hist-range'){
+    const acc = state.accounts.find(a => a.id === id);
+    if(!acc) return;
+    const r = el.dataset.range || 'all';
+    if((uiState.histRange[id] || 'all') === r) return;
+    uiState.histRange[id] = r;
+    const st = window.scrollY || window.pageYOffset || 0;
+    render();
+    requestAnimationFrame(() => window.scrollTo(0, st));
+  }
 
   else if(act === 'add-acc'){
     state.accounts.push(newAccount('新账户'));
@@ -1210,6 +1259,7 @@ document.addEventListener('click', e => {
       state = seedState();
       uiState.histOpen = {};
       uiState.notesOpen = {};
+      uiState.histRange = {};
       save(); render(true);
     }
   }
