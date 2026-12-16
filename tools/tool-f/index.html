@@ -38,31 +38,31 @@
     <main class="max-w-6xl mx-auto px-4 pt-6">
         
         <div id="tab-dashboard" class="tab-content active space-y-6">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                    <p class="text-xs text-slate-500 font-medium">今年总收入</p>
-                    <p id="card-total-income" class="text-2xl font-bold text-emerald-600 mt-1">￥0.00</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="bg-white px-4 py-3 rounded-xl border border-slate-200 shadow-xs">
+                    <p class="text-[11px] text-slate-500 font-medium">今年总收入</p>
+                    <p id="card-total-income" class="text-lg font-bold text-emerald-600 mt-0.5 truncate">￥0.00</p>
                 </div>
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                    <p class="text-xs text-slate-500 font-medium">今年总支出</p>
-                    <p id="card-total-expense" class="text-2xl font-bold text-rose-600 mt-1">￥0.00</p>
+                <div class="bg-white px-4 py-3 rounded-xl border border-slate-200 shadow-xs">
+                    <p class="text-[11px] text-slate-500 font-medium">今年总支出</p>
+                    <p id="card-total-expense" class="text-lg font-bold text-rose-600 mt-0.5 truncate">￥0.00</p>
                 </div>
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                    <p class="text-xs text-slate-500 font-medium">预计年度结余</p>
-                    <p id="card-net-savings" class="text-2xl font-bold text-blue-600 mt-1">￥0.00</p>
-                    <p id="card-net-savings-sub" class="text-[10px] text-slate-400 mt-1">总收入 - 总支出</p>
+                <div class="bg-white px-4 py-3 rounded-xl border border-slate-200 shadow-xs">
+                    <p class="text-[11px] text-slate-500 font-medium">预计年度结余</p>
+                    <p id="card-net-savings" class="text-lg font-bold text-blue-600 mt-0.5 truncate">￥0.00</p>
+                    <p id="card-net-savings-sub" class="text-[10px] text-slate-400 mt-0.5">总收入 - 总支出</p>
                 </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-                    <h3 class="text-sm font-bold text-slate-700 mb-4">年度总收入来源构成</h3>
+                    <h3 class="text-sm font-bold text-slate-700 mb-4">年度收入来源</h3>
                     <div class="h-64 flex items-center justify-center">
                         <canvas id="incomeChart"></canvas>
                     </div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-                    <h3 class="text-sm font-bold text-slate-700 mb-4">支出结构分布</h3>
+                    <h3 class="text-sm font-bold text-slate-700 mb-4">年度支出分布</h3>
                     <div class="h-64 flex items-center justify-center">
                         <canvas id="expenseChart"></canvas>
                     </div>
@@ -588,9 +588,9 @@
             
             const savingsCard = document.getElementById('card-net-savings');
             if(netSavings < 0) {
-                savingsCard.className = "text-2xl font-bold text-rose-600 mt-1";
+                savingsCard.className = "text-lg font-bold text-rose-600 mt-0.5 truncate";
             } else {
-                savingsCard.className = "text-2xl font-bold text-blue-600 mt-1";
+                savingsCard.className = "text-lg font-bold text-blue-600 mt-0.5 truncate";
             }
 
             // 按收入“种类”聚算归类
@@ -617,57 +617,94 @@
 
             // 驱动图表重绘
             renderPieChart(incChartInstance, 'incomeChart', Object.keys(incomeCategoryData), Object.values(incomeCategoryData), ['#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6', '#64748b'], 'doughnut');
-            renderPieChart(expChartInstance, 'expenseChart', Object.keys(expenseCategoryData), Object.values(expenseCategoryData), ['#f43f5e', '#fb7185', '#f59e0b', '#fbbf24', '#a78bfa', '#34d399'], 'pie');
+renderPieChart(expChartInstance, 'expenseChart', Object.keys(expenseCategoryData), Object.values(expenseCategoryData), ['#f43f5e', '#fb7185', '#f59e0b', '#fbbf24', '#a78bfa', '#34d399'], 'doughnut');
         }
 
         // 统一高亮图表渲染引擎 (支持：类型+金额+百分比 深度穿透)
-        function renderPieChart(instance, elementId, labels, data, colors, chartType) {
-            const ctx = document.getElementById(elementId).getContext('2d');
-            
-            // 销毁旧实例防止层叠错位
-            if (elementId === 'incomeChart' && incChartInstance) incChartInstance.destroy();
-            if (elementId === 'expenseChart' && expChartInstance) expChartInstance.destroy();
+function renderPieChart(instance, elementId, labels, data, colors, chartType) {
+    const ctx = document.getElementById(elementId).getContext('2d');
+    
+    // 销毁旧实例防止层叠错位
+    if (elementId === 'incomeChart' && incChartInstance) incChartInstance.destroy();
+    if (elementId === 'expenseChart' && expChartInstance) expChartInstance.destroy();
 
-            if(labels.length === 0) {
-                labels = ['暂无数据']; data = [0];
-            }
+    if(labels.length === 0) {
+        labels = ['暂无数据']; data = [0];
+    }
 
-            const newInstance = new Chart(ctx, {
-                type: chartType,
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        data: data,
-                        backgroundColor: colors
-                    }]
-                },
-                options: { 
-                    responsive: true, 
-                    maintainAspectRatio: false,
-                    plugins: {
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    let label = context.label || '';
-                                    if (label) label += ': ';
-                                    if (context.parsed !== null) {
-                                        label += '￥' + context.parsed.toFixed(2);
-                                    }
-                                    // 自动精确测算当前的百分比贡献度
-                                    let total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                    let percentage = total > 0 ? ((context.parsed / total) * 100).toFixed(1) + '%' : '0%';
-                                    label += ' (' + percentage + ')';
-                                    return label;
-                                }
+    // 关键：按金额从大到小排序（labels 与 data 同步重排）
+    const combined = labels.map((label, i) => ({ label, value: data[i] }));
+    combined.sort((a, b) => b.value - a.value);
+    labels = combined.map(c => c.label);
+    data = combined.map(c => c.value);
+
+    const newInstance = new Chart(ctx, {
+        type: chartType,
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: colors
+            }]
+        },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.label || '';
+                            if (label) label += ': ';
+                            if (context.parsed !== null) {
+                                label += '￥' + context.parsed.toFixed(2);
                             }
+                            let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            let percentage = total > 0 ? ((context.parsed / total) * 100).toFixed(1) + '%' : '0%';
+                            label += ' (' + percentage + ')';
+                            return label;
                         }
                     }
                 }
-            });
+            }
+        },
+        // 关键：新增 centerTotalPlugin，在圈饼图中心显示当前可见扇区总额
+        plugins: [{
+            id: 'centerTotalPlugin',
+            afterDraw: function(chart) {
+                if (chart.config.type !== 'doughnut') return;
+                const { ctx, chartArea } = chart;
+                if (!chartArea) return;
 
-            if (elementId === 'incomeChart') incChartInstance = newInstance;
-            if (elementId === 'expenseChart') expChartInstance = newInstance;
-        }
+                const centerX = (chartArea.left + chartArea.right) / 2;
+                const centerY = (chartArea.top + chartArea.bottom) / 2;
+
+                ctx.save();
+                ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
+                ctx.fillStyle = "#64748b";
+                ctx.textBaseline = "middle";
+                ctx.textAlign = "center";
+                ctx.fillText("选中总额", centerX, centerY - 9);
+
+                let visibleTotal = 0;
+                const dataset = chart.data.datasets[0];
+                dataset.data.forEach((val, i) => {
+                    if (chart.getDataVisibility(i)) {
+                        visibleTotal += Number(val || 0);
+                    }
+                });
+
+                ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, sans-serif";
+                ctx.fillStyle = "#1e293b";
+                ctx.fillText('￥' + visibleTotal.toFixed(2), centerX, centerY + 9);
+                ctx.restore();
+            }
+        }]
+    });
+
+    if (elementId === 'incomeChart') incChartInstance = newInstance;
+    if (elementId === 'expenseChart') expChartInstance = newInstance;
+}
 
         function saveToLocalStorage() {
             localStorage.setItem('family_finance_db', JSON.stringify(db));
