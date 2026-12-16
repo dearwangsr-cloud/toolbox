@@ -99,18 +99,18 @@
                 padding: 10px 6px !important;
                 border-left-width: 3px !important;
             }
-            .stat-label {
-                font-size: 10px !important;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-            .stat-value {
-                font-size: 12px !important;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
+.stat-label {
+    font-size: 11px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.stat-value {
+    font-size: 15px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
         }
 
         .card-stat {
@@ -127,18 +127,18 @@
         .card-stat.debt { border-left-color: var(--danger-color); }
         .card-stat.net { border-left-color: var(--success-color); }
 
-        .stat-label {
-            font-size: 12px;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-            font-weight: 500;
-        }
+.stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    font-weight: 500;
+}
 
-        .stat-value {
-            font-size: 20px;
-            font-weight: 700;
-            font-family: 'Courier New', Courier, monospace;
-        }
+.stat-value {
+    font-size: 24px;
+    font-weight: 700;
+    font-family: 'Courier New', Courier, monospace;
+}
         .stat-value.asset-val { color: var(--primary-color); }
         .stat-value.debt-val { color: var(--danger-color); }
         .stat-value.net-val { color: var(--success-color); }
@@ -416,15 +416,15 @@
     <div class="dashboard">
         <div class="card-stat asset">
             <div class="stat-label">家庭资产总额</div>
-            <div class="stat-value asset-val" id="totalAssets">0.00</div>
+            <div class="stat-value asset-val" id="totalAssets">0</div>
         </div>
         <div class="card-stat debt">
             <div class="stat-label">家庭负债总额</div>
-            <div class="stat-value debt-val" id="totalDebts">0.00</div>
+            <div class="stat-value debt-val" id="totalDebts">0</div>
         </div>
         <div class="card-stat net">
             <div class="stat-label">家庭净资产</div>
-            <div class="stat-value net-val" id="netAssets">0.00</div>
+            <div class="stat-value net-val" id="netAssets">0</div>
         </div>
     </div>
 
@@ -646,9 +646,9 @@
         let totalDebtsSum = state.debts.reduce((sum, item) => sum + Number(item.amount || 0), 0);
         let netAssetsSum = Math.round((totalAssetsSum - totalDebtsSum) * 100) / 100;
 
-        document.getElementById('totalAssets').innerText = totalAssetsSum.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        document.getElementById('totalDebts').innerText = totalDebtsSum.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        document.getElementById('netAssets').innerText = netAssetsSum.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('totalAssets').innerText = totalAssetsSum.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        document.getElementById('totalDebts').innerText = totalDebtsSum.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        document.getElementById('netAssets').innerText = netAssetsSum.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
     function updateDatalists() {
@@ -866,7 +866,7 @@
                     <td>${escapeHtml(item.member)}</td>
                     <td>${escapeHtml(item.name)}</td>
                     <td><span style="background-color: ${catBgColor}; color: ${catTextColor}; padding: 2px 6px; border-radius: 4px; font-size:11px;">${escapeHtml(item.category)}</span></td>
-                    <td style="font-weight:600; color: ${amountColor}">${Number(item.amount).toLocaleString('zh-CN', {minimumFractionDigits:2})}</td>
+                    <td style="font-weight:600; color: ${amountColor}">${Number(item.amount).toLocaleString('zh-CN', {minimumFractionDigits:0, maximumFractionDigits:0})}</td>
                     <td>${item.date}</td>
                     <td style="color:var(--text-muted); font-size:12px; max-width:150px; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(item.remark || '')}">${escapeHtml(item.remark || '-')}</td>
                     <td>
@@ -1056,7 +1056,7 @@ tooltip: {
             let total = context.dataset.data.reduce((a, b) => a + b, 0);
             let value = context.raw;
             let percentage = total > 0 ? ((value / total) * 100).toFixed(2) : 0;
-            return ` ${context.label}: ${value.toLocaleString('zh-CN')} 元 (${percentage}%)`;
+            return ` ${context.label}: ${value.toLocaleString('zh-CN', {maximumFractionDigits:0})} 元 (${percentage}%)`;
         }
     }
 }
@@ -1090,7 +1090,7 @@ tooltip: {
 
                     ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, sans-serif";
                     ctx.fillStyle = "#1e293b";
-                    ctx.fillText(currentVisibleTotal.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " 元", centerX, centerY + 10);
+                    ctx.fillText(currentVisibleTotal.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + " 元", centerX, centerY + 10);
                     
                     ctx.restore();
                 }
