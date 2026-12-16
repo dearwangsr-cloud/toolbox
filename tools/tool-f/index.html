@@ -506,7 +506,7 @@
                     <td class="p-3">${item.date}</td>
                     <td class="p-3 font-medium text-slate-800">${item.member}</td>
                     <td class="p-3"><span class="bg-teal-50 text-teal-700 px-2 py-1 rounded-md text-xs font-medium">${item.category}</span></td>
-                    <td class="p-3 text-right font-semibold text-emerald-600">￥${item.amount.toFixed(2)}</td>
+                    <td class="p-3 text-right font-semibold text-emerald-600">￥${item.amount.toFixed(0)}</td>
                     <td class="p-3 text-center">
                         <button onclick="openEditModal('${item.id}', 'income')" class="text-blue-600 hover:text-blue-800 font-medium text-xs px-2 py-1">编辑</button>
                     </td>
@@ -523,15 +523,15 @@
                     <tr class="hover:bg-slate-50 transition">
                         <td class="p-3 font-medium text-slate-800">${item.member}</td>
                         <td class="p-3"><span class="bg-indigo-50 text-indigo-700 px-2 py-1 rounded-md text-xs font-medium">${item.category}</span></td>
-                        <td class="p-3 text-right font-semibold text-emerald-600">￥${item.amount.toFixed(2)}</td>
-                        <td class="p-3 text-right text-slate-400">￥${(item.amount * 12).toFixed(2)}</td>
+                        <td class="p-3 text-right font-semibold text-emerald-600">￥${item.amount.toFixed(0)}</td>
+                        <td class="p-3 text-right text-slate-400">￥${(item.amount * 12).toFixed(0)}</td>
                         <td class="p-3 text-center">
                             <button onclick="openEditModal('${item.id}', 'monthlyIncome')" class="text-blue-600 hover:text-blue-800 font-medium text-xs px-2 py-1">编辑</button>
                         </td>
                     </tr>
                 `;
             }).join('');
-            document.getElementById('monthly-inc-total').innerText = `￥${totalMonthly.toFixed(2)}`;
+            document.getElementById('monthly-inc-total').innerText = `￥${totalMonthly.toFixed(0)}`;
         }
 
         function renderMajorList() {
@@ -541,7 +541,7 @@
                 <tr class="hover:bg-slate-50 transition">
                     <td class="p-3">${item.date}</td>
                     <td class="p-3 font-medium text-slate-800">${item.category}</td>
-                    <td class="p-3 text-right font-semibold text-rose-600">￥${item.amount.toFixed(2)}</td>
+                    <td class="p-3 text-right font-semibold text-rose-600">￥${item.amount.toFixed(0)}</td>
                     <td class="p-3 text-center">
                         <button onclick="openEditModal('${item.id}', 'majorExpense')" class="text-blue-600 hover:text-blue-800 font-medium text-xs px-2 py-1">编辑</button>
                     </td>
@@ -557,15 +557,15 @@
                 return `
                     <tr class="hover:bg-slate-50 transition">
                         <td class="p-3 font-medium text-slate-800">${item.category}</td>
-                        <td class="p-3 text-right font-semibold text-amber-600">￥${item.amount.toFixed(2)}</td>
-                        <td class="p-3 text-right text-slate-400">￥${(item.amount * 12).toFixed(2)}</td>
+                        <td class="p-3 text-right font-semibold text-amber-600">￥${item.amount.toFixed(0)}</td>
+                        <td class="p-3 text-right text-slate-400">￥${(item.amount * 12).toFixed(0)}</td>
                         <td class="p-3 text-center">
                             <button onclick="openEditModal('${item.id}', 'monthlyEstimate')" class="text-blue-600 hover:text-blue-800 font-medium text-xs px-2 py-1">编辑</button>
                         </td>
                     </tr>
                 `;
             }).join('');
-            document.getElementById('monthly-est-total').innerText = `￥${totalMonthly.toFixed(2)}`;
+            document.getElementById('monthly-est-total').innerText = `￥${totalMonthly.toFixed(0)}`;
         }
 
         // 看板运算算法中心 (精炼合并计算、重新编排饼图结构)
@@ -583,9 +583,9 @@
             const netSavings = totalIncome - totalExpense;
 
             // 更新精简后的头部卡片数据
-            document.getElementById('card-total-income').innerText = `￥${totalIncome.toFixed(2)}`;
-            document.getElementById('card-total-expense').innerText = `￥${totalExpense.toFixed(2)}`;
-            document.getElementById('card-net-savings').innerText = `￥${netSavings.toFixed(2)}`;
+            document.getElementById('card-total-income').innerText = `￥${totalIncome.toFixed(0)}`;
+            document.getElementById('card-total-expense').innerText = `￥${totalExpense.toFixed(0)}`;
+            document.getElementById('card-net-savings').innerText = `￥${netSavings.toFixed(0)}`;
             document.getElementById('card-net-savings-sub').innerText = `净余率: ${totalIncome > 0 ? ((netSavings / totalIncome) * 100).toFixed(1) : 0}%`;
             
             const savingsCard = document.getElementById('card-net-savings');
@@ -669,7 +669,7 @@ function renderPieChart(instance, elementId, labels, data, colors, chartType) {
                             let label = context.label || '';
                             if (label) label += ': ';
                             if (context.parsed !== null) {
-                                label += '￥' + context.parsed.toFixed(2);
+                                label += '￥' + context.parsed.toFixed(0);
                             }
                             let total = context.dataset.data.reduce((a, b) => a + b, 0);
                             let percentage = total > 0 ? ((context.parsed / total) * 100).toFixed(1) + '%' : '0%';
@@ -707,7 +707,7 @@ function renderPieChart(instance, elementId, labels, data, colors, chartType) {
 
                 ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, sans-serif";
                 ctx.fillStyle = "#1e293b";
-                ctx.fillText('￥' + visibleTotal.toFixed(2), centerX, centerY + 9);
+                ctx.fillText('￥' + visibleTotal.toFixed(0), centerX, centerY + 9);
                 ctx.restore();
             }
         }]
