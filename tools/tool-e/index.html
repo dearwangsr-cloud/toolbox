@@ -941,8 +941,9 @@
             groupData[key] += Number(item.amount || 0);
         });
 
-        let labels = Object.keys(groupData);
-        let values = Object.values(groupData);
+        let sortedEntries = Object.entries(groupData).sort((a, b) => b[1] - a[1]);
+        let labels = sortedEntries.map(item => item[0]);
+        let values = sortedEntries.map(item => item[1]);
 
         if (chartInstance) {
             chartInstance.destroy();
@@ -981,24 +982,84 @@
                             legend.chart.update();
                         }
                     },
-                    tooltip: {
-                        backgroundColor: 'rgba(255, 255, 255, 1)',
-                        titleColor: '#1e293b',
-                        bodyColor: '#334155',
-                        borderColor: '#e2e8f0',
-                        borderWidth: 1,
-                        padding: 10,
-                        boxPadding: 4,
-                        usePointStyle: true,
-                        callbacks: {
-                            label: function(context) {
-                                let total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                let value = context.raw;
-                                let percentage = total > 0 ? ((value / total) * 100).toFixed(2) : 0;
-                                return ` ${context.label}: ${value.toLocaleString('zh-CN')} 元 (${percentage}%)`;
-                            }
-                        }
-                    }
+tooltip: {
+    enabled: false,   // 关键：禁用 canvas 内置 tooltip
+    external: function(context) {
+        // 1. 创建/获取 DOM 弹窗
+        let tooltipEl = document.getElementById('chartjs-tooltip');
+        if (!tooltipEl) {
+            tooltipEl = document.createElement('div');
+            tooltipEl.id = 'chartjs-tooltip';
+            tooltipEl.style.position = 'fixed';
+            tooltipEl.style.background = '#ffffff';        // 纯白不透明
+            tooltipEl.style.border = '1px solid #e2e8f0';
+            tooltipEl.style.borderRadius = '8px';
+            tooltipEl.style.padding = '10px 12px';
+            tooltipEl.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+            tooltipEl.style.pointerEvents = 'none';
+            tooltipEl.style.zIndex = '9999';
+            tooltipEl.style.fontSize = '12px';
+            tooltipEl.style.lineHeight = '1.6';
+            tooltipEl.style.color = '#1e293b';
+            tooltipEl.style.whiteSpace = 'nowrap';
+            tooltipEl.style.transition = 'opacity 0.15s';
+            tooltipEl.style.opacity = '0';
+            document.body.appendChild(tooltipEl);
+        }
+
+        const tooltipModel = context.tooltip;
+
+        // 2. 没有悬停时隐藏
+        if (tooltipModel.opacity === 0) {
+            tooltipEl.style.opacity = '0';
+            return;
+        }
+
+        // 3. 填充内容（沿用原来的百分比计算逻辑）
+        if (tooltipModel.body) {
+            const titleLines = tooltipModel.title || [];
+            let innerHtml = '';
+            titleLines.forEach(function(title) {
+                innerHtml += '<div style="font-weight:600;margin-bottom:4px;">' + title + '</div>';
+            });
+            tooltipModel.body.forEach(function(bodyItem) {
+                bodyItem.lines.forEach(function(line) {
+                    innerHtml += '<div>' + line + '</div>';
+                });
+            });
+            tooltipEl.innerHTML = innerHtml;
+        }
+
+        tooltipEl.style.opacity = '1';
+
+        // 4. 定位：跟随鼠标，并做边界防溢出
+        const rect = context.chart.canvas.getBoundingClientRect();
+        let left = rect.left + tooltipModel.caretX + 14;
+        let top  = rect.top  + tooltipModel.caretY - 14;
+
+        // 防止弹窗跑出屏幕右侧/底部
+        const tipWidth  = tooltipEl.offsetWidth;
+        const tipHeight = tooltipEl.offsetHeight;
+        if (left + tipWidth > window.innerWidth - 8) {
+            left = rect.left + tooltipModel.caretX - tipWidth - 14;
+        }
+        if (top + tipHeight > window.innerHeight - 8) {
+            top = window.innerHeight - tipHeight - 8;
+        }
+        if (top < 8) top = 8;
+
+        tooltipEl.style.left = left + 'px';
+        tooltipEl.style.top  = top  + 'px';
+    },
+    callbacks: {
+        label: function(context) {
+            let total = context.dataset.data.reduce((a, b) => a + b, 0);
+            let value = context.raw;
+            let percentage = total > 0 ? ((value / total) * 100).toFixed(2) : 0;
+            return ` ${context.label}: ${value.toLocaleString('zh-CN')} 元 (${percentage}%)`;
+        }
+    }
+}
                 }
             },
             plugins: [{
