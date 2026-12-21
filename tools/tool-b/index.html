@@ -254,6 +254,13 @@
   .price-val{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
   .price-row.latest .price-val{color:var(--primary)}
   .price-date{font-size:12px;color:var(--text-2);margin-left:8px}
+  /* 新增：价格记录操作按钮组 + 原地编辑表单 */
+  .price-row-actions{display:flex;gap:6px;flex:0 0 auto}
+  .price-row.editing{display:block;padding:12px 0}
+  .price-edit-form{background:rgba(16,40,28,.035);border-radius:12px;padding:12px}
+  .price-edit-form input{margin-bottom:8px}
+  .price-edit-form .form-actions{margin-top:2px}
+  .price-edit-form .form-actions button{height:40px;font-size:14px}
   /* 新增：有数量时附带的总价提示 */
   .price-total{font-size:11.5px;color:var(--text-2);margin-left:6px;font-weight:500;font-variant-numeric:tabular-nums}
   .price-empty{color:var(--text-2);font-size:13px;padding:14px 0;list-style:none}
@@ -614,9 +621,11 @@
     return '较历史最高价下降 ' + pct + '（省 ¥' + fmt(saveTotal) + '）';
   }
 
-  function openDetail(itemId) {
+  function openDetail(itemId, keepScroll) {
     const item = state.items.find(function (i) { return i.id === itemId; });
     if (!item) { closeSheet(); return; }
+
+    const prevScroll = keepScroll ? els.sheetContent.scrollTop : 0;
 
     ui.viewingItem = itemId;
     ui.editingItem = null;
@@ -642,13 +651,16 @@
         const totalHint = q > 1
           ? '<span class="price-total">共 ¥' + fmt(p.price) + ' / ' + fmt(q) + ' 份</span>'
           : '';
-        return '<li class="price-row' + (idx === 0 ? ' latest' : '') + '">' +
+        return '<li class="price-row' + (idx === 0 ? ' latest' : '') + '" data-pid="' + p.id + '">' +
           '<div class="price-row-main">' +
             '<span class="price-val">' + mainVal + '</span>' +
             totalHint +
             '<span class="price-date">' + esc(p.date) + (p.note ? ' · ' + esc(p.note) : '') + '</span>' +
           '</div>' +
-          '<button class="mini-btn danger" data-act="del-price" data-pid="' + p.id + '">删除</button>' +
+          '<div class="price-row-actions">' +
+            '<button class="mini-btn" data-act="edit-price" data-pid="' + p.id + '">编辑</button>' +
+            '<button class="mini-btn danger" data-act="del-price" data-pid="' + p.id + '">删除</button>' +
+          '</div>' +
         '</li>';
       }).join('');
     } else {
@@ -714,6 +726,49 @@
       '</div>';
 
     openSheet(html);
+    if (keepScroll) els.sheetContent.scrollTop = prevScroll;
+  }
+  /* 新增：把某条价格记录原地变成编辑表单 */
+  function startEditPrice(pid) {
+    const item = state.items.find(function (i) { return i.id === ui.viewingItem; });
+    if (!item) return;
+    const rec = item.prices.find(function (p) { return p.id === pid; });
+    if (!rec) return;
+
+    // 若已有其它记录处于编辑状态，先恢复列表原样
+    if (els.sheetContent.querySelector('.price-row.editing')) {
+      openDetail(ui.viewingItem, true);
+    }
+
+    const li = els.sheetContent.querySelector('.price-row[data-pid="' + pid + '"]');
+    if (!li) return;
+
+    const q = Number(rec.qty) || 1;
+    li.classList.add('editing');
+    li.innerHTML =
+      '<form class="price-edit-form" data-pid="' + pid + '">' +
+        '<div class="form-row">' +
+          '<input type="number" name="price" step="0.01" min="0" inputmode="decimal" placeholder="价格" required value="' + esc(rec.price) + '">' +
+          '<input type="number" name="qty" step="1" min="0" inputmode="numeric" placeholder="数量，默认 1" value="' + esc(q) + '">' +
+        '</div>' +
+        '<div class="unit-preview"></div>' +
+        '<input type="date" name="date" required value="' + esc(rec.date) + '">' +
+        '<input type="text" name="note" placeholder="备注（可选，如：双 11 预热价）" maxlength="40" value="' + esc(rec.note || '') + '">' +
+        '<div class="form-actions">' +
+          '<button type="button" class="btn-ghost" data-act="cancel-edit-price">取消</button>' +
+          '<button type="submit" class="btn-primary">保存</button>' +
+        '</div>' +
+      '</form>';
+
+    if (q > 1) {
+      const preview = li.querySelector('.unit-preview');
+      if (preview) preview.textContent = '单价 ¥' + fmt(Number(rec.price) / q) + ' / 份';
+    }
+
+    setTimeout(function () {
+      const inp = li.querySelector('input[name="price"]');
+      if (inp) inp.focus();
+    }, 80);
   }
 
   function openItemForm(itemId) {
@@ -854,6 +909,15 @@
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     const act = btn.dataset.act;
+    if (act === 'edit-price') {
+      startEditPrice(btn.dataset.pid);
+      return;
+    }
+
+    if (act === 'cancel-edit-price') {
+      if (ui.viewingItem) openDetail(ui.viewingItem, true);
+      return;
+    }
 
     if (act === 'pick-platform') {
       const p = btn.dataset.p;
@@ -956,6 +1020,32 @@
   els.sheetContent.addEventListener('submit', function (e) {
     e.preventDefault();
     const form = e.target;
+
+    if (form.classList && form.classList.contains('price-edit-form')) {
+      const item = state.items.find(function (i) { return i.id === ui.viewingItem; });
+      if (!item) return;
+      const pid = form.dataset.pid;
+      const rec = item.prices.find(function (p) { return p.id === pid; });
+      if (!rec) return;
+
+      const fd = new FormData(form);
+      const price = Number(fd.get('price'));
+      if (!isFinite(price) || price < 0) { alert('请输入有效价格'); return; }
+      let qty = Number(fd.get('qty'));
+      if (!isFinite(qty) || qty <= 0) qty = 1;
+
+      rec.price = price;
+      rec.qty = qty;
+      rec.date = fd.get('date') || rec.date;
+      rec.note = String(fd.get('note') || '').trim();
+      item.updatedAt = Date.now();
+
+      save();
+      render();
+      openDetail(item.id, true);
+      toast('已保存');
+      return;
+    }
 
     if (form.id === 'itemForm') {
       const fd = new FormData(form);
@@ -1082,7 +1172,7 @@
 
   /* 新增：在「添加价格」表单输入时，实时预览单价 */
   els.sheetContent.addEventListener('input', function (e) {
-    const form = e.target.closest('#priceForm');
+    const form = e.target.closest('#priceForm, .price-edit-form');
     if (!form) return;
     const priceInput = form.querySelector('input[name="price"]');
     const qtyInput = form.querySelector('input[name="qty"]');
@@ -1239,6 +1329,7 @@
     } catch (e) { /* 失败则保留 SVG 兜底 */ }
   }
   buildAppleTouchIcon();
+
 })();
 </script>
 </body>
