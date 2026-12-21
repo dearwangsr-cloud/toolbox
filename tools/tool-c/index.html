@@ -254,7 +254,8 @@ function newAccount(name){
     color: PALETTE[state.accounts.length % PALETTE.length],
     mode: 'simple', startDate: todayStr(),
     principal: 0, assets: 0, targetAmount: 0,
-    holdings: [], history: [], notes: []
+    holdings: [], history: [], notes: [],
+    includeInTotal: true
   };
 }
 
@@ -270,7 +271,8 @@ function seedState(){
           { id: uid(), name: '中证红利指数基金', principal: 36000, assets: 38520, color: PALETTE[1] }
         ],
         history: [],
-        notes: []
+        notes: [],
+        includeInTotal: true
       },
       {
         id: uid(), name: '稳健理财账户', color: PALETTE[2], mode: 'simple',
@@ -291,6 +293,7 @@ function normalizeState(s){
     if(!acc.color) acc.color = PALETTE[0];
     if(!acc.mode) acc.mode = 'simple';
     if(typeof acc.targetAmount !== 'number') acc.targetAmount = 0;
+    if(typeof acc.includeInTotal !== 'boolean') acc.includeInTotal = true;
   });
   return s;
 }
@@ -330,9 +333,21 @@ function calcAcc(acc){
 
 function calcAll(){
   let p = 0, a = 0;
-  state.accounts.forEach(acc => { const s = calcAcc(acc); p += s.principal; a += s.assets; });
+  state.accounts.forEach(acc => {
+    if(acc.includeInTotal === false) return;   // 不计入总资产的账户直接跳过
+    const s = calcAcc(acc);
+    p += s.principal; a += s.assets;
+  });
   const profit = a - p;
   return { principal: p, assets: a, profit, rate: p > 0 ? profit / p * 100 : 0 };
+}
+/* 首页资产分布数据（排除不计入总资产的账户） */
+function homeDonutItems(){
+  return state.accounts
+    .map(acc => ({ acc, s: calcAcc(acc) }))
+    .filter(x => x.acc.includeInTotal !== false)
+    .filter(x => x.s.assets > 0 || x.s.principal > 0)
+    .map(x => ({ label: x.acc.name || '未命名账户', value: x.s.assets || x.s.principal, color: x.acc.color }));
 }
 
 /* ============ 渲染 ============ */
@@ -368,9 +383,8 @@ function legendHTML(items, total){
 function renderHome(){
   const g = calcAll();
   const list = state.accounts.map(acc => ({ acc, s: calcAcc(acc) }));
-  const items = list
-    .filter(x => x.s.assets > 0 || x.s.principal > 0)
-    .map(x => ({ label: x.acc.name || '未命名账户', value: x.s.assets || x.s.principal, color: x.acc.color }));
+  const countedCount = list.filter(x => x.acc.includeInTotal !== false).length;
+  const items = homeDonutItems();
   const total = items.reduce((s, i) => s + i.value, 0);
   const profitCls = g.profit > 0 ? 'pos' : (g.profit < 0 ? 'neg' : '');
 
@@ -396,7 +410,7 @@ function renderHome(){
     </div>
 
     <div class="card">
-      <div class="card-title">资产分布<span class="sub">${list.length} 个账户</span></div>
+      <div class="card-title">资产分布<span class="sub">${countedCount} 个账户</span></div>
       ${items.length
         ? `<div class="chart-box"><canvas id="c-donut"></canvas></div>
            <div class="legend">${legendHTML(items, total)}</div>`
@@ -415,6 +429,7 @@ function renderHome(){
             <div class="acc-sub">
               <span>${acc.mode === 'detail' ? ((acc.holdings || []).length + ' 个标的') : '整体录入'}</span>
               ${days > 0 ? `<span class="days">实盘第${days}天</span>` : ''}
+              ${acc.includeInTotal === false ? `<span class="days">不计入总额</span>` : ''}
             </div>
           </div>
           <div class="acc-right">
@@ -478,7 +493,9 @@ function renderAccount(id){
     };
   }) : [];
   const showItems = items.filter(x => x.value > 0);
-  const totalV = showItems.reduce((t, i) => t + i.value, 0);
+  // 饼图与图例按金额从大到小排序（明细列表仍保持录入顺序）
+  const pieItems = showItems.slice().sort((a, b) => b.value - a.value);
+  const totalV = pieItems.reduce((t, i) => t + i.value, 0);
 
   const notes = (acc.notes || []).slice().sort((a,b) => b.date.localeCompare(a.date));
 
@@ -529,7 +546,7 @@ function renderAccount(id){
         <div class="card">
           <div class="card-title">标的占比</div>
           <div class="chart-box"><canvas id="c-donut"></canvas></div>
-          <div class="legend">${legendHTML(showItems, totalV)}</div>
+          <div class="legend">${legendHTML(pieItems, totalV)}</div>
         </div>
         <div class="card">
           <div class="card-title">收益率对比</div>
@@ -605,6 +622,14 @@ function renderAccountEdit(id){
       <div class="form-gap">
         <label class="field-label">目标金额（可选，留空或填 0 则不显示进度）</label>
         <input class="inp" type="number" inputmode="decimal" step="100" data-field="acc-target" data-acc-id="${acc.id}" value="${acc.targetAmount || ''}" placeholder="例如 100000">
+      </div>
+      <div class="form-gap">
+        <label class="field-label">计入总资产</label>
+        <div class="seg" style="margin:0">
+          <button class="${acc.includeInTotal !== false ? 'on' : ''}" data-act="set-include" data-id="${acc.id}" data-val="1">计入</button>
+          <button class="${acc.includeInTotal === false ? 'on' : ''}" data-act="set-include" data-id="${acc.id}" data-val="0">不计入</button>
+        </div>
+        <p class="hint" style="margin:8px 0 0">选择「不计入」后，该账户不会统计到首页总资产与资产分布图中（账户本身仍保留）。</p>
       </div>
       <div>
         <label class="field-label">账户颜色</label>
@@ -1043,11 +1068,9 @@ function datePointsDedup(arr, minGap){
 
 function afterRender(){
   if(view.name === 'home'){
-    const cv = document.getElementById('c-donut');
+        const cv = document.getElementById('c-donut');
     if(cv){
-      const items = state.accounts.map(acc => ({ s: calcAcc(acc), acc }))
-        .filter(x => x.s.assets > 0 || x.s.principal > 0)
-        .map(x => ({ label: x.acc.name, value: x.s.assets || x.s.principal, color: x.acc.color }));
+      const items = homeDonutItems();
       const total = items.reduce((s, i) => s + i.value, 0);
       drawDonut(cv, items, total);
     }
@@ -1068,7 +1091,7 @@ function afterRender(){
         return { label: h.name || '未命名', value: a || p, principal: p, assets: a,
           rate: p > 0 ? (a - p) / p * 100 : 0, color: h.color };
       });
-      const shown = items.filter(x => x.value > 0);
+      const shown = items.filter(x => x.value > 0).sort((a, b) => b.value - a.value);
       const total = shown.reduce((s, i) => s + i.value, 0);
       const cv1 = document.getElementById('c-donut');
       if(cv1) drawDonut(cv1, shown, total);
@@ -1125,6 +1148,14 @@ document.addEventListener('click', e => {
   else if(act === 'set-color'){
     const acc = state.accounts.find(a => a.id === el.dataset.accId);
     if(acc){ acc.color = el.dataset.color; save(); render(); }
+  }
+  else if(act === 'set-include'){
+    const acc = state.accounts.find(a => a.id === id);
+    if(!acc) return;
+    const v = el.dataset.val === '1';
+    if((acc.includeInTotal !== false) === v) return;
+    acc.includeInTotal = v;
+    save(); render();
   }
 
   else if(act === 'mode-detail' || act === 'mode-simple'){
@@ -1356,6 +1387,7 @@ function showToast(msg){
 function shareAll(){
   const g = calcAll();
   const list = state.accounts.map(acc => ({ acc, s: calcAcc(acc) }))
+    .filter(x => x.acc.includeInTotal !== false)
     .filter(x => x.s.assets > 0 || x.s.principal > 0);
   let items = list.map(x => ({
     label: x.acc.name || '未命名账户',
@@ -1397,7 +1429,7 @@ function shareAcc(id){
       const p = num(h.principal), a = num(h.assets);
       return { label: h.name || '未命名', value: a || p, color: h.color,
         rate: p > 0 ? (a - p) / p * 100 : 0 };
-    }).filter(x => x.value > 0);
+    }).filter(x => x.value > 0).sort((a, b) => b.value - a.value);
     items = aggregateForShare(items, 6);
     bars = (acc.holdings || []).map(h => {
       const p = num(h.principal), a = num(h.assets);
