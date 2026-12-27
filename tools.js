@@ -90,12 +90,12 @@ window.TOOLS = [
     desc: '专门用于记载白酒等的价格变化情况',
     icon: 'tools/tool-l/icon.svg',
     url: 'tools/tool-l/index.html'
-  }
-    {
+  },
+  {
     id: 'tool-m',
     name: '健康食物',
     desc: '记录健康食物、菜品、菜谱等',
     icon: 'tools/tool-m/icon.svg',
     url: 'tools/tool-m/index.html'
-  },
+  }
 ];
