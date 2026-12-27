@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">健康食物库</title>
+  <desc id="desc">清新青绿色背景上的叶片与嫩芽图案</desc>
+  <defs>
+    <linearGradient id="bg" x1="52" y1="24" x2="460" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2dd4bf"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="154" y1="116" x2="392" y2="386" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d8fff4"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="412" cy="106" r="90" fill="#ffffff" opacity=".08"/>
+  <circle cx="102" cy="410" r="116" fill="#ffffff" opacity=".06"/>
+  <path d="M359 100c-113 8-207 62-235 151-20 65 14 128 76 140 105 20 184-88 159-291Z" fill="url(#leaf)"/>
+  <path d="M111 405c54-91 126-161 244-238" fill="none" stroke="#0f766e" stroke-width="17" stroke-linecap="round" opacity=".9"/>
+  <path d="M151 290c-25-49-19-103 18-139 42 41 52 91 27 145" fill="#a7f3d0" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M258 213c18-61 66-96 124-91-1 66-35 111-100 126" fill="#ccfbf1" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M163 410c73 28 153 28 226-3" fill="none" stroke="#ffffff" stroke-width="17" stroke-linecap="round" opacity=".95"/>
+</svg>

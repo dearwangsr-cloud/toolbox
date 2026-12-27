@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="description" content="整理食谱、菜品、水果和待购买食物，建立自己的健康食物库。" />
+  <title>健康食物库</title>
+  <style>
+    :root {
+      --primary: #0d9488;
+      --primary-hover: #0f766e;
+      --primary-light: #14b8a6;
+      --primary-soft: #ccfbf1;
+      --primary-softer: #e6fffa;
+      --bg-page: #f0fdfa;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --text-main: #134e4a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #ccfbf1;
+      --border-strong: #99f6e4;
+      --danger: #e11d48;
+      --danger-soft: #ffe4e6;
+      --star: #f59e0b;
+      --star-soft: #fef3c7;
+      --shadow-sm: 0 2px 8px rgba(13, 148, 136, 0.06);
+      --shadow-md: 0 8px 24px rgba(13, 148, 136, 0.12);
+      --shadow-fab: 0 8px 20px rgba(13, 148, 136, 0.30);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; }
+    html { background: var(--bg-page); }
+    body {
+      color: var(--text-main);
+      background: linear-gradient(180deg, #e6fffa 0, var(--bg-page) 250px, var(--bg-page) 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 顶部固定导航 */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(240, 253, 250, .94);
+      backdrop-filter: blur(13px);
+      -webkit-backdrop-filter: blur(13px);
+      padding: calc(11px + var(--safe-top)) 16px 10px;
+      border-bottom: 1px solid rgba(204, 251, 241, .95);
+      box-shadow: 0 3px 12px rgba(13, 148, 136, .035);
+    }
+    .header-inner, .main-container { width: min(100%, 760px); margin: 0 auto; }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 38px; height: 38px; flex: 0 0 38px; display: flex; align-items: center; justify-content: center;
+      border-radius: 12px; color: #fff; background: linear-gradient(135deg, #14b8a6, #0d9488);
+      box-shadow: 0 4px 10px rgba(13, 148, 136, .23);
+    }
+    .brand-icon svg { width: 22px; height: 22px; }
+    .brand-title { margin: 0; color: var(--text-main); font-size: 20px; font-weight: 750; letter-spacing: -.02em; line-height: 1.18; }
+    .brand-sub { margin-top: 3px; color: var(--primary); font-size: 11px; font-weight: 550; }
+    .header-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .icon-btn, .quiet-btn, .primary-btn, .text-btn, .category-chip, .manage-categories-btn, .choice-btn { border: 0; cursor: pointer; transition: all .18s ease; }
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 36px; padding: 0 11px;
+      border: 1px solid var(--border-strong); border-radius: 999px; color: var(--primary); background: #fff;
+      box-shadow: 0 1px 3px rgba(13, 148, 136, .05); font-size: 12px; font-weight: 650; white-space: nowrap;
+    }
+    .icon-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .icon-btn:active, .quiet-btn:active, .primary-btn:active, .manage-categories-btn:active { transform: scale(.96); background: var(--primary-softer); }
+
+    /* 搜索与排序 */
+    .search-row { display: flex; align-items: center; gap: 8px; }
+    .search-box { position: relative; flex: 1; min-width: 0; }
+    .search-box > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: #5db9ac; pointer-events: none; }
+    .search-input {
+      width: 100%; height: 41px; padding: 0 36px 0 38px; border: 1px solid var(--border-strong); border-radius: 999px;
+      outline: 0; color: var(--text-main); background: #fff; font-size: 13px; transition: border-color .2s, box-shadow .2s;
+    }
+    .search-input::placeholder { color: #94a3b8; }
+    .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(20, 184, 166, .15); }
+    .search-clear {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: none; align-items: center; justify-content: center;
+      width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; color: #475569; background: #e2e8f0; font-size: 15px; line-height: 1;
+    }
+    .search-clear.visible { display: flex; }
+    .sort-select {
+      height: 41px; max-width: 112px; flex-shrink: 0; padding: 0 25px 0 10px; border: 1px solid var(--border-strong); border-radius: 999px;
+      outline: 0; color: var(--text-main); background: #fff; font-size: 11px; font-weight: 550;
+    }
+
+    /* 分类胶囊：保留单行横向滑动 */
+    .category-row { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 10px; }
+    .category-bar {
+      display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden;
+      padding: 1px 1px 5px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity; touch-action: pan-x pan-y;
+    }
+    .category-chip {
+      display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; scroll-snap-align: start;
+      padding: 7px 12px; border: 1px solid var(--border-strong); border-radius: 999px;
+      color: var(--text-secondary); background: #fff; font-size: 12px; font-weight: 550; white-space: nowrap;
+    }
+    .category-chip .count { padding: 1px 6px; border-radius: 999px; color: var(--primary); background: var(--bg-page); font-size: 10px; font-weight: 650; }
+    .category-chip.active { color: #fff; border-color: var(--primary); background: linear-gradient(135deg, #14b8a6, #0d9488); box-shadow: 0 3px 10px rgba(13, 148, 136, .20); font-weight: 700; }
+    .category-chip.active .count { color: #fff; background: rgba(255, 255, 255, .23); }
+    .manage-categories-btn {
+      display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; height: 32px; padding: 0 9px;
+      border: 1px dashed #7dd3c7; border-radius: 999px; color: var(--primary); background: rgba(204, 251, 241, .42); font-size: 10px; font-weight: 650; white-space: nowrap;
+    }
+    .manage-categories-btn svg { width: 13px; height: 13px; }
+
+    /* 主体与记录卡片 */
+    .main-container { padding: 15px 16px calc(98px + var(--safe-bottom)); }
+    .list-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 1px 2px 11px; color: var(--text-muted); font-size: 11px; }
+    .list-summary strong { color: var(--text-main); font-size: 14px; font-weight: 750; }
+    .item-list { display: flex; flex-direction: column; gap: 11px; }
+    .item-card {
+      position: relative; min-width: 0; padding: 14px 15px 12px; overflow: hidden;
+      border: 1px solid var(--border); border-radius: var(--radius-md); background: rgba(255, 255, 255, .97);
+      box-shadow: var(--shadow-sm); transition: transform .16s ease, box-shadow .2s ease;
+    }
+    .item-card:active { transform: scale(.995); }
+    .item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .item-title-wrap { flex: 1; min-width: 0; }
+    .item-title { margin: 0; color: var(--text-main); font-size: 15px; line-height: 1.42; font-weight: 750; overflow-wrap: anywhere; }
+    .item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 650; }
+    .badge-cat { color: #0f766e; background: var(--primary-soft); }
+    .item-date { color: #94a3b8; font-size: 10px; }
+    .item-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .mini-icon-btn { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: -3px -4px 0 0; padding: 0; border: 0; border-radius: 50%; color: #94a3b8; background: transparent; }
+    .mini-icon-btn svg { width: 18px; height: 18px; }
+    .mini-icon-btn:active { background: var(--primary-softer); }
+    .mini-icon-btn.star-active { color: var(--star); background: #fffbeb; }
+    .item-note { display: -webkit-box; margin: 10px 0 0; padding-left: 1px; overflow: hidden; color: var(--text-secondary); font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+    .item-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .tag { display: inline-flex; padding: 3px 8px; border-radius: 999px; color: #475569; background: #f1f5f9; font-size: 10px; }
+    .item-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; padding-top: 8px; border-top: 1px solid #f1f5f9; color: #94a3b8; font-size: 10px; }
+    .text-btn { padding: 5px 8px; border-radius: 8px; color: #0f766e; background: transparent; font-size: 11px; font-weight: 600; }
+    .text-btn:active, .text-btn:hover { background: #f0fdfa; }
+    .text-btn.delete { color: #be737c; }
+
+    .empty-state { padding: 42px 18px; text-align: center; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--text-muted); background: rgba(255, 255, 255, .72); }
+    .empty-icon { display: grid; place-items: center; width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 18px; color: #0d9488; background: #ccfbf1; }
+    .empty-icon svg { width: 26px; height: 26px; }
+    .empty-title { margin: 0; color: var(--text-main); font-size: 14px; font-weight: 700; }
+    .empty-desc { margin: 7px 0 14px; color: #879b98; font-size: 11px; line-height: 1.65; }
+    .footer-note { margin-top: 22px; color: #94a3b8; text-align: center; font-size: 10px; }
+
+    /* 右下角新增按钮 */
+    .fab {
+      position: fixed; right: max(20px, calc((100vw - 760px) / 2 + 20px)); bottom: calc(20px + var(--safe-bottom)); z-index: 40;
+      display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0;
+      border: 0; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #14b8a6, #0d9488);
+      box-shadow: var(--shadow-fab); transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .fab svg { width: 25px; height: 25px; }
+    .fab:active { transform: scale(.92); }
+
+    /* 弹出面板与表单 */
+    dialog {
+      position: fixed; inset: auto 0 0; width: 100%; max-width: 520px; max-height: min(90vh, 780px); max-height: min(90dvh, 780px); margin: 0 auto;
+      padding: 0; overflow: auto; border: 0; border-radius: 24px 24px 0 0; color: var(--text-main); background: #fff;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, .14);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .42); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    dialog form { margin: 0; }
+    .modal-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 19px; border-bottom: 1px solid #edf3f1; background: rgba(255, 255, 255, .97); }
+    .modal-title { margin: 0; color: var(--text-main); font-size: 16px; font-weight: 750; }
+    .close-btn { display: grid; place-items: center; width: 31px; height: 31px; border: 0; border-radius: 50%; color: #64748b; background: #f1f5f9; font-size: 19px; line-height: 1; }
+    .modal-body { padding: 16px 19px calc(18px + var(--safe-bottom)); }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; margin-bottom: 6px; color: var(--text-main); font-size: 12px; font-weight: 650; }
+    .required { color: #e07b76; }
+    .field input, .field textarea, .field select {
+      display: block; width: 100%; border: 1px solid #dbe8e5; border-radius: 11px; outline: 0; padding: 10px 12px;
+      color: var(--text-main); background: #f8fafc; font-size: 13px; transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    .field input, .field select { height: 42px; }
+    .field textarea { min-height: 112px; resize: vertical; line-height: 1.6; }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--primary-light); background: #fff; box-shadow: 0 0 0 3px rgba(20, 184, 166, .14); }
+    .field input::placeholder, .field textarea::placeholder { color: #9aadaa; }
+    .field-hint { margin-top: 5px; color: #94a3b8; font-size: 10px; line-height: 1.5; }
+    .form-options-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; padding-top: 2px; }
+    .check-row { display: inline-flex; align-items: center; gap: 8px; color: #55736e; font-size: 12px; font-weight: 550; cursor: pointer; }
+    .check-row input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
+    .quiet-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid #d8eae5; border-radius: 11px; color: #52716d; background: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .shopping-add-btn { min-height: 34px; padding: 0 11px; border-color: #cdebe3; color: #0f766e; background: #effcf8; }
+    .shopping-add-btn[hidden] { display: none !important; }
+    .primary-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 15px; border-radius: 12px; color: #fff; background: linear-gradient(135deg, #14b8a6, #0d9488); box-shadow: 0 4px 12px rgba(13, 148, 136, .22); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .primary-btn svg { width: 15px; height: 15px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 19px; }
+    .modal-actions .quiet-btn, .modal-actions .primary-btn { min-width: 80px; height: 40px; }
+
+    /* 分类管理与导入面板 */
+    .category-add { display: flex; gap: 8px; margin-bottom: 14px; }
+    .category-add input { flex: 1; min-width: 0; height: 40px; padding: 0 11px; border: 1px solid #dbe8e5; border-radius: 10px; outline: 0; color: var(--text-main); background: #f8fafc; font-size: 12px; }
+    .category-add input:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(20, 184, 166, .12); }
+    .category-add button { height: 40px; padding: 0 14px; border: 0; border-radius: 10px; color: #fff; background: var(--primary); font-size: 12px; font-weight: 650; }
+    .category-manage-list { display: grid; gap: 8px; }
+    .category-manage-row { display: flex; align-items: center; gap: 7px; padding: 8px; border: 1px solid #e1efeb; border-radius: 12px; background: #f8fffd; }
+    .category-manage-row input { flex: 1; min-width: 0; height: 35px; padding: 0 9px; border: 1px solid transparent; border-radius: 8px; outline: 0; color: var(--text-main); background: #edf7f4; font-size: 12px; }
+    .category-manage-row input:focus { border-color: #99f6e4; background: #fff; }
+    .category-count { color: #94a3b8; font-size: 10px; white-space: nowrap; }
+    .category-manage-row button { width: 32px; height: 32px; border: 0; border-radius: 9px; color: #0f766e; background: #e6fffa; font-size: 15px; }
+    .category-manage-row button.delete { color: #be737c; background: #fff1f2; }
+    .import-info { padding: 12px 13px; border-radius: 12px; color: #52716d; background: #e6fffa; font-size: 11px; line-height: 1.7; }
+    .import-choice { display: grid; gap: 9px; margin-top: 14px; }
+    .choice-btn { display: flex; align-items: center; gap: 11px; width: 100%; padding: 12px; border: 1px solid #e1efeb; border-radius: 13px; background: #fff; text-align: left; }
+    .choice-btn:active { border-color: #99f6e4; background: #f7fffd; }
+    .choice-icon { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; color: #0f766e; background: #e6fffa; }
+    .choice-text strong { display: block; color: #315f58; font-size: 12px; }
+    .choice-text small { display: block; margin-top: 3px; color: #94a3b8; font-size: 10px; line-height: 1.45; }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(88px + var(--safe-bottom)); z-index: 100; max-width: calc(100vw - 36px);
+      padding: 10px 16px; border-radius: 999px; color: #fff; background: rgba(19, 78, 74, .94); box-shadow: var(--shadow-md);
+      font-size: 12px; font-weight: 550; text-align: center; opacity: 0; pointer-events: none; transform: translate(-50%, 14px); transition: .22s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    @media (min-width: 640px) {
+      dialog { inset: 0; margin: auto; width: min(92vw, 520px); max-height: 86vh; border-radius: 22px; }
+      .main-container { padding-top: 18px; }
+    }
+    @media (max-width: 520px) {
+      .app-header { padding-right: 12px; padding-left: 12px; }
+      .brand { gap: 8px; }
+      .brand-icon { width: 35px; height: 35px; flex-basis: 35px; border-radius: 11px; }
+      .brand-title { font-size: 18px; }
+      .brand-sub { font-size: 10px; }
+      .header-actions { gap: 5px; }
+      .icon-btn { width: 35px; padding: 0; border-radius: 11px; font-size: 0; }
+      .icon-btn svg { width: 16px; height: 16px; }
+      .sort-select { max-width: 98px; font-size: 10px; }
+      .category-row { gap: 6px; }
+      .category-chip { padding: 7px 10px; font-size: 11px; }
+      .manage-categories-btn { height: 30px; padding: 0 7px; font-size: 0; }
+      .manage-categories-btn svg { width: 15px; height: 15px; }
+      .main-container { padding: 13px 12px calc(92px + var(--safe-bottom)); }
+      .item-card { padding: 13px 13px 11px; }
+      .item-title { font-size: 14px; }
+      .fab { width: 54px; height: 54px; right: 17px; }
+      dialog { max-height: 92vh; max-height: 92dvh; }
+      .modal-head { padding: 14px 16px; }
+      .modal-body { padding: 14px 16px calc(17px + var(--safe-bottom)); }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5C12 3.5 6 6.8 6 13.2c0 3 2.1 5 5 5 6.4 0 9.5-6.2 9.5-14.7Z"/><path d="M3.5 21c2.8-6 7-9.4 12.3-12.2"/></svg>
+          </div>
+          <div>
+            <h1 class="brand-title">健康食物库</h1>
+            <div class="brand-sub">记录营养 · 菜品 · 待买清单</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="importBtn" type="button" title="导入 JSON" aria-label="导入 JSON">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>导入
+          </button>
+          <button class="icon-btn" id="exportBtn" type="button" title="导出 JSON" aria-label="导出 JSON">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>导出
+          </button>
+        </div>
+      </div>
+      <div class="search-row">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+          <input class="search-input" id="searchInput" type="search" placeholder="搜索名称、备注或标签" autocomplete="off" />
+          <button class="search-clear" id="clearSearch" type="button" aria-label="清空搜索">×</button>
+        </div>
+        <select class="sort-select" id="sortSelect" aria-label="排序方式">
+          <option value="newest">最近添加</option>
+          <option value="oldest">最早添加</option>
+          <option value="az">名称排序</option>
+        </select>
+      </div>
+      <div class="category-row">
+        <nav class="category-bar no-scrollbar" id="categoryNav" aria-label="食物分类"></nav>
+        <button class="manage-categories-btn" id="manageCategoriesBtn" type="button" title="管理分类" aria-label="管理分类">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 4v4M16 10v4M10 16v4"/></svg>管理
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <div class="list-summary"><strong id="resultLabel">全部条目</strong><span id="resultCount">0 条</span></div>
+    <div class="item-list" id="itemList"></div>
+    <p class="footer-note">数据保存在当前浏览器中 · 建议定期导出 JSON 备份</p>
+  </main>
+
+  <button class="fab" id="addItemBtn" type="button" aria-label="添加食物记录" title="添加记录">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <dialog id="itemDialog">
+    <form id="itemForm">
+      <div class="modal-head"><h3 class="modal-title" id="itemDialogTitle">添加食物条目</h3><button type="button" class="close-btn" data-close="itemDialog" aria-label="关闭">×</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="editingItemId" />
+        <div class="field"><label for="itemCategory">所属分类 <span class="required">*</span></label><select id="itemCategory" required></select></div>
+        <div class="field"><label for="itemName">名称 <span class="required">*</span></label><input id="itemName" maxlength="80" placeholder="例如：胡萝卜炒鸡蛋" required autocomplete="off" /></div>
+        <div class="field"><label for="itemNote">备注信息</label><textarea id="itemNote" maxlength="3000" placeholder="可以记录食谱原料、制作方法、营养特色、购买地点或其他想法……"></textarea><div class="field-hint">支持多行文字，内容可随时修改。</div></div>
+        <div class="field"><label for="itemTags">标签</label><input id="itemTags" maxlength="160" placeholder="例如：高蛋白、低脂、简单快手（用逗号分隔）" /><div class="field-hint">标签可帮助你搜索和整理，例如“高蛋白，低脂，早餐”。</div></div>
+        <div class="form-options-row">
+          <label class="check-row"><input type="checkbox" id="itemFavorite" />加入收藏</label>
+          <button type="button" class="quiet-btn shopping-add-btn" id="addToShoppingBtn">＋ 加入待买清单</button>
+        </div>
+        <div class="modal-actions"><button type="button" class="quiet-btn" data-close="itemDialog">取消</button><button type="submit" class="primary-btn">保存条目</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="categoryDialog">
+    <div class="modal-head"><h3 class="modal-title">管理分类</h3><button type="button" class="close-btn" data-close="categoryDialog" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <div class="field-hint" style="margin:0 0 12px">分类名称可以自定义。删除分类前，需要先将其中的条目移至其他分类或删除。</div>
+      <form class="category-add" id="categoryForm"><input id="newCategoryName" maxlength="24" placeholder="输入新分类名称" autocomplete="off" /><button type="submit">添加分类</button></form>
+      <div class="category-manage-list" id="categoryManageList"></div>
+      <div class="modal-actions"><button type="button" class="primary-btn" data-close="categoryDialog">完成</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="importDialog">
+    <div class="modal-head"><h3 class="modal-title">导入数据</h3><button type="button" class="close-btn" data-close="importDialog" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <div class="import-info" id="importInfo">请选择导入方式。覆盖会替换当前全部数据；合并会保留现有数据，并将备份中的内容添加进来。</div>
+      <div class="import-choice">
+        <button class="choice-btn" id="replaceImportBtn" type="button"><span class="choice-icon">↻</span><span class="choice-text"><strong>覆盖当前数据</strong><small>用备份文件完整替换当前食物库</small></span></button>
+        <button class="choice-btn" id="mergeImportBtn" type="button"><span class="choice-icon">＋</span><span class="choice-text"><strong>合并到当前数据</strong><small>保留当前内容，并添加备份中的分类和条目</small></span></button>
+      </div>
+      <div class="modal-actions"><button type="button" class="quiet-btn" data-close="importDialog">取消</button></div>
+    </div>
+  </dialog>
+
+  <input type="file" id="importFileInput" accept=".json,application/json" class="sr-only" />
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+(() => {
+      'use strict';
+
+      const STORAGE_KEY = 'healthy-food-library-v1';
+      const DEFAULT_CATEGORIES = [
+        { id: 'cat-recipe', name: '食谱', createdAt: new Date().toISOString() },
+        { id: 'cat-dish', name: '菜品', createdAt: new Date().toISOString() },
+        { id: 'cat-fruit', name: '水果', createdAt: new Date().toISOString() },
+        { id: 'cat-shopping', name: '待买清单', createdAt: new Date().toISOString() }
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const state = {
+        categories: [],
+        items: [],
+        activeCategory: 'all',
+        search: '',
+        sort: 'newest',
+        pendingImport: null
+      };
+
+      function makeId(prefix = 'id') {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') return `${prefix}-${window.crypto.randomUUID()}`;
+        return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      function safeText(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.categories = DEFAULT_CATEGORIES.map(c => ({ ...c }));
+            state.items = [];
+            saveData(false);
+            return;
+          }
+          const data = JSON.parse(raw);
+          if (!data || !Array.isArray(data.categories) || !Array.isArray(data.items)) throw new Error('数据结构不正确');
+          state.categories = data.categories.filter(c => c && typeof c.id === 'string' && typeof c.name === 'string' && c.name.trim()).map(c => ({ id: c.id, name: c.name.trim(), createdAt: c.createdAt || new Date().toISOString() }));
+          state.items = data.items.filter(i => i && typeof i.id === 'string' && typeof i.name === 'string' && i.name.trim()).map(i => ({
+            id: i.id,
+            categoryId: String(i.categoryId || ''),
+            name: i.name.trim(),
+            note: typeof i.note === 'string' ? i.note : '',
+            tags: Array.isArray(i.tags) ? i.tags.filter(t => typeof t === 'string').map(t => t.trim()).filter(Boolean).slice(0, 20) : [],
+            favorite: Boolean(i.favorite),
+            createdAt: i.createdAt || new Date().toISOString(),
+            updatedAt: i.updatedAt || i.createdAt || new Date().toISOString()
+          })).filter(i => state.categories.some(c => c.id === i.categoryId));
+          if (state.categories.length === 0) state.categories = DEFAULT_CATEGORIES.map(c => ({ ...c }));
+        } catch (error) {
+          state.categories = DEFAULT_CATEGORIES.map(c => ({ ...c }));
+          state.items = [];
+          setTimeout(() => showToast('本地数据读取失败，已载入空白食物库'), 0);
+        }
+      }
+
+      function saveData(showMessage = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: 1, categories: state.categories, items: state.items }));
+          if (showMessage) showToast('已保存到当前浏览器');
+          return true;
+        } catch (error) {
+          showToast('保存失败：浏览器存储空间可能不足');
+          return false;
+        }
+      }
+
+      function showToast(message) {
+        const toast = $('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => toast.classList.remove('show'), 2300);
+      }
+
+      function openDialog(id) {
+        const dialog = $(id);
+        if (dialog && !dialog.open) dialog.showModal();
+      }
+      function closeDialog(id) {
+        const dialog = $(id);
+        if (dialog && dialog.open) dialog.close();
+      }
+
+      function categoryName(categoryId) {
+        return state.categories.find(c => c.id === categoryId)?.name || '未分类';
+      }
+      function formatDate(iso) {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function dateSortValue(iso) {
+        const v = new Date(iso).getTime();
+        return Number.isNaN(v) ? 0 : v;
+      }
+
+      function renderCategories() {
+        const counts = new Map(state.categories.map(c => [c.id, state.items.filter(i => i.categoryId === c.id).length]));
+        const favoriteCount = state.items.filter(i => i.favorite).length;
+        const allActive = state.activeCategory === 'all' ? 'active' : '';
+        const favoritesActive = state.activeCategory === 'favorites' ? 'active' : '';
+        $('categoryNav').innerHTML =
+          `<button class="category-chip ${allActive}" data-category="all">全部<span class="count">${state.items.length}</span></button>` +
+          `<button class="category-chip ${favoritesActive}" data-category="favorites">收藏<span class="count">${favoriteCount}</span></button>` +
+          state.categories.map(c => `<button class="category-chip ${state.activeCategory === c.id ? 'active' : ''}" data-category="${safeText(c.id)}">${safeText(c.name)}<span class="count">${counts.get(c.id) || 0}</span></button>`).join('');
+      }
+
+      function getVisibleItems() {
+        const query = state.search.trim().toLocaleLowerCase();
+        let items = state.items.filter(item => {
+          if (state.activeCategory === 'favorites' && !item.favorite) return false;
+          if (state.activeCategory !== 'all' && state.activeCategory !== 'favorites' && item.categoryId !== state.activeCategory) return false;
+          if (!query) return true;
+          const searchable = [item.name, item.note, categoryName(item.categoryId), ...(item.tags || [])].join(' ').toLocaleLowerCase();
+          return searchable.includes(query);
+        });
+        items.sort((a, b) => {
+          if (state.sort === 'az') return a.name.localeCompare(b.name, 'zh-CN');
+          const diff = dateSortValue(a.createdAt) - dateSortValue(b.createdAt);
+          return state.sort === 'oldest' ? diff : -diff;
+        });
+        return items;
+      }
+
+      function renderItems() {
+        const items = getVisibleItems();
+        const activeName = state.activeCategory === 'all' ? '全部条目' : state.activeCategory === 'favorites' ? '我的收藏' : categoryName(state.activeCategory);
+        $('resultLabel').textContent = state.search.trim() ? '搜索结果' : activeName;
+        $('resultCount').textContent = `${items.length} 条`;
+        $('clearSearch').classList.toggle('visible', Boolean(state.search));
+        if (!items.length) {
+          let title = '这里还没有记录';
+          let desc = '把你发现的食物、喜欢的菜品或想尝试的食谱添加进来吧。';
+          if (state.search.trim()) { title = '没有找到匹配的内容'; desc = '试试其他关键词，或检查一下搜索的名称、备注和标签。'; }
+          else if (state.activeCategory === 'favorites') { title = '还没有收藏的条目'; desc = '点击条目右上角的星标，就能把它加入收藏。'; }
+          else if (state.activeCategory !== 'all') { title = '这个分类还是空的'; desc = '点击右上角“添加”，把第一条内容收录进来。'; }
+          $('itemList').innerHTML = `<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M12 7v6m-3-3h6"/></svg></div><p class="empty-title">${title}</p><p class="empty-desc">${desc}</p><button class="primary-btn" id="emptyAddBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加一条记录</button></div>`;
+          $('emptyAddBtn').addEventListener('click', () => openItemForm());
+          return;
+        }
+        $('itemList').innerHTML = items.map(item => {
+          const note = item.note ? `<p class="item-note">${safeText(item.note)}</p>` : '';
+          const tags = item.tags?.length ? `<div class="item-tags">${item.tags.map(t => `<span class="tag">${safeText(t)}</span>`).join('')}</div>` : '';
+          const updatedText = item.updatedAt && item.updatedAt !== item.createdAt ? `更新于 ${formatDate(item.updatedAt)}` : `添加于 ${formatDate(item.createdAt)}`;
+          return `<article class="item-card" data-item-card="${safeText(item.id)}">
+            <div class="item-head">
+              <div class="item-title-wrap">
+                <h3 class="item-title">${safeText(item.name)}</h3>
+                <div class="item-meta"><span class="badge badge-cat">${safeText(categoryName(item.categoryId))}</span><span class="item-date">${updatedText}</span></div>
+              </div>
+              <div class="item-actions">
+                <button class="mini-icon-btn ${item.favorite ? 'star-active' : ''}" data-action="favorite" data-id="${safeText(item.id)}" aria-label="${item.favorite ? '取消收藏' : '加入收藏'}" title="${item.favorite ? '取消收藏' : '加入收藏'}"><svg viewBox="0 0 24 24" fill="${item.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></button>
+              </div>
+            </div>
+            ${note}${tags}
+            <div class="item-foot"><span>${item.updatedAt && item.updatedAt !== item.createdAt ? `添加于 ${formatDate(item.createdAt)}` : ' '}</span><div class="item-actions"><button class="text-btn" data-action="edit" data-id="${safeText(item.id)}">编辑</button><button class="text-btn delete" data-action="delete" data-id="${safeText(item.id)}">删除</button></div></div>
+          </article>`;
+        }).join('');
+      }
+
+      function ensureActiveCategoryVisible(behavior = 'auto') {
+        const activeChip = $('categoryNav').querySelector('.category-chip.active');
+        if (activeChip) activeChip.scrollIntoView({ behavior, block: 'nearest', inline: 'nearest' });
+      }
+
+      function renderAll() {
+        renderCategories();
+        renderItems();
+        ensureActiveCategoryVisible();
+      }
+
+      function renderCategorySelect(selectedId) {
+        $('itemCategory').innerHTML = state.categories.map(c => `<option value="${safeText(c.id)}">${safeText(c.name)}</option>`).join('');
+        if (selectedId && state.categories.some(c => c.id === selectedId)) $('itemCategory').value = selectedId;
+      }
+
+      function updateShoppingButtonVisibility() {
+        const selectedCategory = state.categories.find(c => c.id === $('itemCategory').value);
+        $('addToShoppingBtn').hidden = selectedCategory?.name === '待买清单';
+      }
+
+      function getFormTags() {
+        return $('itemTags').value.split(/[,，、;；]/).map(t => t.trim()).filter(Boolean).filter((t, i, arr) => arr.indexOf(t) === i).slice(0, 20);
+      }
+
+      function openItemForm(itemId = null) {
+        if (!state.categories.length) {
+          showToast('请先创建一个分类');
+          openDialog('categoryDialog');
+          return;
+        }
+        const item = itemId ? state.items.find(i => i.id === itemId) : null;
+        $('itemDialogTitle').textContent = item ? '编辑食物条目' : '添加食物条目';
+        $('editingItemId').value = item?.id || '';
+        const defaultCategoryId = state.activeCategory !== 'all' && state.activeCategory !== 'favorites' ? state.activeCategory : state.categories[0].id;
+        renderCategorySelect(item?.categoryId || defaultCategoryId);
+        $('itemName').value = item?.name || '';
+        $('itemNote').value = item?.note || '';
+        $('itemTags').value = item?.tags?.join('，') || '';
+        $('itemFavorite').checked = Boolean(item?.favorite);
+        updateShoppingButtonVisibility();
+        openDialog('itemDialog');
+        setTimeout(() => $('itemName').focus(), 80);
+      }
+
+      function saveItem(event) {
+        event.preventDefault();
+        const name = $('itemName').value.trim();
+        const categoryId = $('itemCategory').value;
+        if (!name) { $('itemName').focus(); return; }
+        if (!state.categories.some(c => c.id === categoryId)) { showToast('请选择有效分类'); return; }
+        const existingId = $('editingItemId').value;
+        const now = new Date().toISOString();
+        const tags = getFormTags();
+        if (existingId) {
+          const index = state.items.findIndex(i => i.id === existingId);
+          if (index >= 0) state.items[index] = { ...state.items[index], categoryId, name, note: $('itemNote').value.trim(), tags, favorite: $('itemFavorite').checked, updatedAt: now };
+          showToast('条目已更新');
+        } else {
+          state.items.unshift({ id: makeId('item'), categoryId, name, note: $('itemNote').value.trim(), tags, favorite: $('itemFavorite').checked, createdAt: now, updatedAt: now });
+          showToast('已添加到食物库');
+        }
+        state.activeCategory = categoryId;
+        saveData();
+        closeDialog('itemDialog');
+        $('itemForm').reset();
+        renderAll();
+      }
+
+      function addToShoppingList() {
+        const name = $('itemName').value.trim();
+        const sourceCategoryId = $('itemCategory').value;
+        if (!name) {
+          showToast('请先填写条目名称');
+          $('itemName').focus();
+          return;
+        }
+        if (!state.categories.some(c => c.id === sourceCategoryId)) {
+          showToast('请选择有效分类');
+          return;
+        }
+        if (categoryName(sourceCategoryId) === '待买清单') {
+          showToast('该条目已经属于待买清单');
+          return;
+        }
+
+        const now = new Date().toISOString();
+        const note = $('itemNote').value.trim();
+        const tags = getFormTags();
+        const favorite = $('itemFavorite').checked;
+        const editingId = $('editingItemId').value;
+
+        // 先保存当前表单中的原分类记录，再在待买清单中创建或更新同名记录。
+        if (editingId) {
+          const index = state.items.findIndex(i => i.id === editingId);
+          if (index >= 0) {
+            state.items[index] = { ...state.items[index], categoryId: sourceCategoryId, name, note, tags, favorite, updatedAt: now };
+          } else {
+            state.items.unshift({ id: makeId('item'), categoryId: sourceCategoryId, name, note, tags, favorite, createdAt: now, updatedAt: now });
+          }
+        } else {
+          state.items.unshift({ id: makeId('item'), categoryId: sourceCategoryId, name, note, tags, favorite, createdAt: now, updatedAt: now });
+        }
+
+        let shoppingCategory = state.categories.find(c => c.name === '待买清单');
+        if (!shoppingCategory) {
+          shoppingCategory = { id: makeId('cat'), name: '待买清单', createdAt: now };
+          state.categories.push(shoppingCategory);
+        }
+
+        const normalizedName = name.toLocaleLowerCase();
+        const existingShoppingItem = state.items.find(i => i.categoryId === shoppingCategory.id && i.name.trim().toLocaleLowerCase() === normalizedName);
+        if (existingShoppingItem) {
+          existingShoppingItem.name = name;
+          existingShoppingItem.note = note;
+          existingShoppingItem.tags = tags;
+          existingShoppingItem.updatedAt = now;
+        } else {
+          state.items.unshift({
+            id: makeId('item'), categoryId: shoppingCategory.id, name, note, tags,
+            favorite: false, createdAt: now, updatedAt: now
+          });
+        }
+
+        saveData();
+        state.activeCategory = shoppingCategory.id;
+        state.search = '';
+        $('searchInput').value = '';
+        closeDialog('itemDialog');
+        $('itemForm').reset();
+        renderAll();
+        showToast(existingShoppingItem ? '已更新待买清单中的同名条目' : '已加入待买清单');
+      }
+
+      function toggleFavorite(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        item.favorite = !item.favorite;
+        item.updatedAt = new Date().toISOString();
+        saveData();
+        renderAll();
+        showToast(item.favorite ? '已加入收藏' : '已取消收藏');
+      }
+
+      function deleteItem(id) {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        if (!confirm(`确定删除“${item.name}”吗？此操作无法撤销。`)) return;
+        state.items = state.items.filter(i => i.id !== id);
+        saveData();
+        renderAll();
+        showToast('条目已删除');
+      }
+
+      function renderCategoryManager() {
+        $('categoryManageList').innerHTML = state.categories.map(c => {
+          const count = state.items.filter(i => i.categoryId === c.id).length;
+          return `<div class="category-manage-row" data-cat-row="${safeText(c.id)}"><input aria-label="分类名称" maxlength="24" value="${safeText(c.name)}" data-category-name="${safeText(c.id)}" /><span class="category-count">${count} 条</span><button type="button" data-action="save-category" data-id="${safeText(c.id)}" title="保存名称" aria-label="保存分类名称">✓</button><button type="button" class="delete" data-action="delete-category" data-id="${safeText(c.id)}" title="删除分类" aria-label="删除分类">×</button></div>`;
+        }).join('') || '<div class="field-hint">还没有分类，请先添加一个。</div>';
+      }
+
+      function addCategory(name) {
+        const normalized = name.trim();
+        if (!normalized) { $('newCategoryName').focus(); return; }
+        if (state.categories.some(c => c.name.toLocaleLowerCase() === normalized.toLocaleLowerCase())) { showToast('已经存在同名分类'); return; }
+        state.categories.push({ id: makeId('cat'), name: normalized, createdAt: new Date().toISOString() });
+        saveData();
+        $('newCategoryName').value = '';
+        renderCategoryManager();
+        renderAll();
+        showToast('分类已添加');
+      }
+
+      function manageCategoryAction(action, id) {
+        const category = state.categories.find(c => c.id === id);
+        if (!category) return;
+        if (action === 'save-category') {
+          const input = document.querySelector(`[data-category-name="${CSS.escape(id)}"]`);
+          const name = input?.value.trim();
+          if (!name) { showToast('分类名称不能为空'); input?.focus(); return; }
+          if (state.categories.some(c => c.id !== id && c.name.toLocaleLowerCase() === name.toLocaleLowerCase())) { showToast('已经存在同名分类'); return; }
+          category.name = name;
+          saveData();
+          renderCategoryManager();
+          renderAll();
+          showToast('分类名称已保存');
+        } else if (action === 'delete-category') {
+          const count = state.items.filter(i => i.categoryId === id).length;
+          if (count) { showToast(`该分类还有 ${count} 条记录，请先移动或删除记录`); return; }
+          if (!confirm(`确定删除分类“${category.name}”吗？`)) return;
+          state.categories = state.categories.filter(c => c.id !== id);
+          if (state.activeCategory === id) state.activeCategory = 'all';
+          saveData();
+          renderCategoryManager();
+          renderAll();
+          showToast('分类已删除');
+        }
+      }
+
+      function exportData() {
+        const payload = {
+          app: '健康食物库',
+          schemaVersion: 1,
+          exportedAt: new Date().toISOString(),
+          categories: state.categories,
+          items: state.items
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const date = new Date();
+        const stamp = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
+        link.href = url;
+        link.download = `健康食物库备份_${stamp}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('JSON 备份已导出');
+      }
+
+      function validateImport(data) {
+        if (!data || !Array.isArray(data.categories) || !Array.isArray(data.items)) throw new Error('文件格式不正确：缺少分类或条目数据');
+        const categories = data.categories.filter(c => c && typeof c.name === 'string' && c.name.trim()).map(c => ({
+          id: typeof c.id === 'string' && c.id ? c.id : makeId('cat'),
+          name: c.name.trim().slice(0, 24),
+          createdAt: c.createdAt || new Date().toISOString()
+        }));
+        if (!categories.length && data.items.length) throw new Error('文件中没有分类，无法导入条目');
+        const categoryIds = new Set(categories.map(c => c.id));
+        if (categoryIds.size !== categories.length) throw new Error('文件中存在重复的分类编号');
+        const items = data.items.filter(i => i && typeof i.name === 'string' && i.name.trim()).map(i => {
+          if (!categoryIds.has(String(i.categoryId))) throw new Error(`条目“${i.name}”引用了不存在的分类`);
+          return {
+            id: typeof i.id === 'string' && i.id ? i.id : makeId('item'),
+            categoryId: String(i.categoryId),
+            name: i.name.trim().slice(0, 80),
+            note: typeof i.note === 'string' ? i.note.slice(0, 3000) : '',
+            tags: Array.isArray(i.tags) ? i.tags.filter(t => typeof t === 'string').map(t => t.trim()).filter(Boolean).slice(0, 20) : [],
+            favorite: Boolean(i.favorite),
+            createdAt: i.createdAt || new Date().toISOString(),
+            updatedAt: i.updatedAt || i.createdAt || new Date().toISOString()
+          };
+        });
+        return { categories, items };
+      }
+
+      async function handleImportFile(file) {
+        if (!file) return;
+        if (file.size > 10 * 1024 * 1024) { showToast('文件过大，请选择 10 MB 以内的 JSON 文件'); return; }
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          state.pendingImport = validateImport(parsed);
+          $('importInfo').textContent = `已读取文件：${file.name}。包含 ${state.pendingImport.categories.length} 个分类、${state.pendingImport.items.length} 条记录。请选择导入方式。`;
+          openDialog('importDialog');
+        } catch (error) {
+          alert(`导入失败：${error.message || '无法解析该 JSON 文件'}`);
+        }
+        $('importFileInput').value = '';
+      }
+
+      function performImport(mode) {
+        const incoming = state.pendingImport;
+        if (!incoming) return;
+        if (mode === 'replace') {
+          if (!confirm(`确定覆盖当前食物库吗？\n当前 ${state.categories.length} 个分类、${state.items.length} 条记录将被备份文件替换。建议先导出当前数据。`)) return;
+          state.categories = incoming.categories.map(c => ({ ...c }));
+          state.items = incoming.items.map(i => ({ ...i }));
+        } else {
+          const categoryMap = new Map();
+          incoming.categories.forEach(c => {
+            const existing = state.categories.find(old => old.name.toLocaleLowerCase() === c.name.toLocaleLowerCase());
+            if (existing) categoryMap.set(c.id, existing.id);
+            else {
+              let newId = c.id;
+              if (state.categories.some(old => old.id === newId)) newId = makeId('cat');
+              state.categories.push({ ...c, id: newId });
+              categoryMap.set(c.id, newId);
+            }
+          });
+          incoming.items.forEach(i => {
+            let newId = i.id;
+            if (state.items.some(old => old.id === newId)) newId = makeId('item');
+            state.items.push({ ...i, id: newId, categoryId: categoryMap.get(i.categoryId) });
+          });
+        }
+        saveData();
+        state.pendingImport = null;
+        state.activeCategory = 'all';
+        state.search = '';
+        $('searchInput').value = '';
+        closeDialog('importDialog');
+        renderAll();
+        showToast(mode === 'replace' ? '数据已覆盖导入' : '数据已合并导入');
+      }
+
+      $('addItemBtn').addEventListener('click', () => openItemForm());
+      $('itemForm').addEventListener('submit', saveItem);
+      $('addToShoppingBtn').addEventListener('click', addToShoppingList);
+      $('itemCategory').addEventListener('change', updateShoppingButtonVisibility);
+      $('manageCategoriesBtn').addEventListener('click', () => { renderCategoryManager(); openDialog('categoryDialog'); });
+      $('categoryForm').addEventListener('submit', (event) => { event.preventDefault(); addCategory($('newCategoryName').value); });
+      $('categoryNav').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-category]');
+        if (!button) return;
+        state.activeCategory = button.dataset.category;
+        renderCategories();
+        renderItems();
+        ensureActiveCategoryVisible('smooth');
+      });
+      $('itemList').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+        const { action, id } = button.dataset;
+        if (action === 'favorite') toggleFavorite(id);
+        if (action === 'edit') openItemForm(id);
+        if (action === 'delete') deleteItem(id);
+      });
+      $('categoryManageList').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-action]');
+        if (button) manageCategoryAction(button.dataset.action, button.dataset.id);
+      });
+      $('searchInput').addEventListener('input', (event) => {
+        state.search = event.target.value;
+        renderItems();
+      });
+      $('clearSearch').addEventListener('click', () => {
+        $('searchInput').value = '';
+        state.search = '';
+        renderItems();
+        $('searchInput').focus();
+      });
+      $('sortSelect').addEventListener('change', (event) => { state.sort = event.target.value; renderItems(); });
+      $('exportBtn').addEventListener('click', exportData);
+      $('importBtn').addEventListener('click', () => $('importFileInput').click());
+      $('importFileInput').addEventListener('change', (event) => handleImportFile(event.target.files?.[0]));
+      $('replaceImportBtn').addEventListener('click', () => performImport('replace'));
+      $('mergeImportBtn').addEventListener('click', () => performImport('merge'));
+      document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => closeDialog(button.dataset.close)));
+      document.querySelectorAll('dialog').forEach(dialog => {
+        dialog.addEventListener('click', (event) => {
+          if (event.target === dialog) dialog.close();
+        });
+      });
+
+      loadData();
+      renderAll();
+    })();
+  </script>
+</body>
+<a href="/" style="position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:99999; padding:6px 16px; border-radius:999px; background:rgba(0,0,0,.45); color:#fff; font:13px/1 -apple-system,system-ui,sans-serif; text-decoration:none; backdrop-filter:blur(6px);">← 工具箱</a>
+</html>
