@@ -398,6 +398,74 @@
             color: var(--text-main);
             box-shadow: 0 1px 2px rgba(0,0,0,0.05);
         }
+        /* ======================================================
+           紧凑化优化：仅压缩"资产登记 / 负债登记"及其周边留白
+           说明：用 !important 是为了覆盖 HTML 里的内联 margin，
+                 toggleForm/editRecord 里的内联 marginBottom 也会被覆盖，
+                 但展开/折叠逻辑完全不变，视觉上仍由 .form-grid 的
+                 margin-top 控制标题与表单的间距。
+           ====================================================== */
+
+        /* 1. 顶部看板底边距收紧，让下面的登记区/图表上移 */
+        .dashboard {
+            margin-bottom: 12px;
+        }
+
+        /* 2. 登记卡片本体：padding 20px -> 10px 14px；底边距 16px -> 8px */
+        #assetCard,
+        #debtCard {
+            padding: 10px 14px;
+            margin-bottom: 8px !important;
+        }
+
+        /* 3. 卡片标题行：字号略降，去掉多余上下留白（展开时靠 grid 的 margin-top 撑开） */
+        #assetCard .card-title,
+        #debtCard .card-title {
+            font-size: 15px;
+            padding: 2px 0;
+            margin-bottom: 0 !important;
+        }
+
+        /* 4. 表单网格：gap 12px -> 8px，与标题的间距 16px -> 10px */
+        #assetCard .form-grid,
+        #debtCard .form-grid {
+            gap: 8px;
+            margin-top: 10px !important;
+        }
+
+        /* 5. 每个字段：标签/输入框贴得更近 */
+        #assetCard .form-group,
+        #debtCard .form-group {
+            gap: 2px;
+        }
+
+        #assetCard .form-group label,
+        #debtCard .form-group label {
+            font-size: 11px;
+        }
+
+        /* 6. 输入框：padding 8px 12px -> 6px 10px，字号 14 -> 13，圆角 8 -> 6 */
+        #assetCard .form-control,
+        #debtCard .form-control {
+            padding: 6px 10px;
+            font-size: 13px;
+            border-radius: 6px;
+        }
+
+        /* 7. 保存按钮 & 取消按钮：更薄一点 */
+        #assetCard .btn-submit,
+        #debtCard .btn-submit {
+            padding: 8px;
+            font-size: 13px;
+            margin-top: 2px;
+        }
+
+        #assetCard .btn-cancel,
+        #debtCard .btn-cancel {
+            padding: 6px;
+            font-size: 12px;
+            margin-top: 2px;
+        }
     </style>
 </head>
 <body>
