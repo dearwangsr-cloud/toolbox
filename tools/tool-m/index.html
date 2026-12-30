@@ -261,6 +261,76 @@
       .modal-body { padding: 14px 16px calc(17px + var(--safe-bottom)); }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; } }
+    /* ===== 列表紧凑化 + 双列网格 ===== */
+    .item-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .item-card {
+      position: relative;
+      padding: 10px 10px 9px;
+      border-radius: 13px;
+      cursor: pointer;
+    }
+
+    /* 卡片头部改为纵向堆叠，右上角留给收藏/删除 */
+    .item-head { display: block; gap: 0; }
+    .item-title-wrap { width: 100%; }
+    .item-actions {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      gap: 0;
+    }
+
+    /* 标题：给右上角按钮留出空间，超出正常换行 */
+    .item-title {
+      font-size: 13.5px;
+      line-height: 1.35;
+      padding-right: 58px;
+      overflow-wrap: anywhere;
+    }
+
+    .item-meta {
+      gap: 4px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+
+    .badge { padding: 1px 6px; font-size: 9px; }
+    .item-date { font-size: 9px; }
+
+    .mini-icon-btn {
+      width: 28px;
+      height: 28px;
+      margin: 0;
+    }
+    .mini-icon-btn svg { width: 15px; height: 15px; }
+
+    .item-note {
+      margin: 6px 0 0;
+      font-size: 11px;
+      line-height: 1.5;
+      -webkit-line-clamp: 2;
+    }
+
+    .item-tags { gap: 3px; margin-top: 6px; }
+    .tag { padding: 2px 6px; font-size: 9px; }
+
+    .list-summary { margin: 0 2px 8px; }
+
+    /* 极窄屏幕（<340px）下每列只有 ~150px，允许回到单列防止挤压 */
+    @media (max-width: 340px) {
+      .item-list { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      .item-card { padding: 9px 9px 8px; }
+      .item-title { font-size: 13px; }
+      .main-container { padding: 10px 10px calc(92px + var(--safe-bottom)); }
+    }
   </style>
 </head>
 <body>
@@ -324,7 +394,7 @@
         <div class="field"><label for="itemCategory">所属分类 <span class="required">*</span></label><select id="itemCategory" required></select></div>
         <div class="field"><label for="itemName">名称 <span class="required">*</span></label><input id="itemName" maxlength="80" placeholder="例如：胡萝卜炒鸡蛋" required autocomplete="off" /></div>
         <div class="field"><label for="itemNote">备注信息</label><textarea id="itemNote" maxlength="3000" placeholder="可以记录食谱原料、制作方法、营养特色、购买地点或其他想法……"></textarea><div class="field-hint">支持多行文字，内容可随时修改。</div></div>
-        <div class="field"><label for="itemTags">标签</label><input id="itemTags" maxlength="160" placeholder="例如：高蛋白、低脂、简单快手（用逗号分隔）" /><div class="field-hint">标签可帮助你搜索和整理，例如“高蛋白，低脂，早餐”。</div></div>
+        <div class="field"><label for="itemTags">标签</label><input id="itemTags" maxlength="160" placeholder="例如：高蛋白 低脂 简单快手（逗号、空格或点号分隔）"/><div class="field-hint">标签可用逗号、空格或点号分隔，例如“高蛋白 低脂 早餐”。</div></div>
         <div class="form-options-row">
           <label class="check-row"><input type="checkbox" id="itemFavorite" />加入收藏</label>
           <button type="button" class="quiet-btn shopping-add-btn" id="addToShoppingBtn">＋ 加入待买清单</button>
@@ -509,7 +579,7 @@
           const note = item.note ? `<p class="item-note">${safeText(item.note)}</p>` : '';
           const tags = item.tags?.length ? `<div class="item-tags">${item.tags.map(t => `<span class="tag">${safeText(t)}</span>`).join('')}</div>` : '';
           const updatedText = item.updatedAt && item.updatedAt !== item.createdAt ? `更新于 ${formatDate(item.updatedAt)}` : `添加于 ${formatDate(item.createdAt)}`;
-          return `<article class="item-card" data-item-card="${safeText(item.id)}">
+          return `<article class="item-card" data-item-card="${safeText(item.id)}" title="点击编辑">
             <div class="item-head">
               <div class="item-title-wrap">
                 <h3 class="item-title">${safeText(item.name)}</h3>
@@ -517,10 +587,10 @@
               </div>
               <div class="item-actions">
                 <button class="mini-icon-btn ${item.favorite ? 'star-active' : ''}" data-action="favorite" data-id="${safeText(item.id)}" aria-label="${item.favorite ? '取消收藏' : '加入收藏'}" title="${item.favorite ? '取消收藏' : '加入收藏'}"><svg viewBox="0 0 24 24" fill="${item.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></button>
+                <button class="mini-icon-btn delete-mini" data-action="delete" data-id="${safeText(item.id)}" aria-label="删除" title="删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M7 7l1 12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-12"/><path d="M10 11v6M14 11v6"/></svg></button>
               </div>
             </div>
             ${note}${tags}
-            <div class="item-foot"><span>${item.updatedAt && item.updatedAt !== item.createdAt ? `添加于 ${formatDate(item.createdAt)}` : ' '}</span><div class="item-actions"><button class="text-btn" data-action="edit" data-id="${safeText(item.id)}">编辑</button><button class="text-btn delete" data-action="delete" data-id="${safeText(item.id)}">删除</button></div></div>
           </article>`;
         }).join('');
       }
@@ -547,7 +617,12 @@
       }
 
       function getFormTags() {
-        return $('itemTags').value.split(/[,，、;；]/).map(t => t.trim()).filter(Boolean).filter((t, i, arr) => arr.indexOf(t) === i).slice(0, 20);
+        return $('itemTags').value
+          .split(/[\s,，、;；.。]+/)
+          .map(t => t.trim())
+          .filter(Boolean)
+          .filter((t, i, arr) => arr.indexOf(t) === i)
+          .slice(0, 20);
       }
 
       function openItemForm(itemId = null) {
@@ -837,12 +912,18 @@
         ensureActiveCategoryVisible('smooth');
       });
       $('itemList').addEventListener('click', (event) => {
-        const button = event.target.closest('[data-action]');
-        if (!button) return;
-        const { action, id } = button.dataset;
-        if (action === 'favorite') toggleFavorite(id);
-        if (action === 'edit') openItemForm(id);
-        if (action === 'delete') deleteItem(id);
+        const actionBtn = event.target.closest('[data-action]');
+        if (actionBtn) {
+          const { action, id } = actionBtn.dataset;
+          if (action === 'favorite') toggleFavorite(id);
+          if (action === 'edit') openItemForm(id);
+          if (action === 'delete') deleteItem(id);
+          return;
+        }
+        const card = event.target.closest('[data-item-card]');
+        if (!card) return;
+        if (window.getSelection && window.getSelection().toString().trim()) return; // 选中文字时不误触
+        openItemForm(card.dataset.itemCard);
       });
       $('categoryManageList').addEventListener('click', (event) => {
         const button = event.target.closest('[data-action]');
